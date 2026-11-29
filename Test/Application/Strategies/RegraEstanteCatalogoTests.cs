@@ -70,4 +70,30 @@ public class RegraEstanteCatalogoTests
         Assert.Equal(1, impactoAddPretende.DeltaPretendeJogarGenero);
         Assert.Equal(0, impactoAddPretende.DeltaFavoritosUsuario);
     }
+
+    [Fact]
+    public void RegraEstanteFavoritos_ValidarAdicaoJogo_PermiteNoMaximoQuatroJogos()
+    {
+        var jogo = new JogoCatalogoRespostDto
+        {
+            IdJogo = 99,
+            SteamAppId = 367520,
+            Nome = "Hollow Knight",
+            Descricao = "Metroidvania",
+            Imagem = "img",
+            Desenvolvedora = "Team Cherry",
+            Publicadora = "Team Cherry",
+            Generos = [Generos.Indie]
+        };
+
+        RegraEstanteCatalogo regraFavoritos = new RegraEstanteFavoritos();
+        EstanteCatalogoRespostDto comTres = new FavoritosRespostDto { IdUsuario = 1, Jogos = [1, 2, 3] };
+        EstanteCatalogoRespostDto comQuatro = new FavoritosRespostDto { IdUsuario = 1, Jogos = [1, 2, 3, 4] };
+
+        Assert.Equal(4, regraFavoritos.LimiteMaximoJogos);
+        Assert.Null(Record.Exception(() => regraFavoritos.ValidarAdicaoJogo(comTres, jogo)));
+
+        var excecao = Assert.Throws<ValidationException>(() => regraFavoritos.ValidarAdicaoJogo(comQuatro, jogo));
+        Assert.Contains("4 favoritos", excecao.Message);
+    }
 }
