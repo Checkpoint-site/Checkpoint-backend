@@ -163,6 +163,31 @@ namespace Persistence.Migrations
                     b.UseTptMappingStrategy();
                 });
 
+            modelBuilder.Entity("Domain.Model.FotoPerfilUsuario", b =>
+                {
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("Dados")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime>("DataAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TamanhoBytes")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdUsuario");
+
+                    b.ToTable("FotosPerfilUsuarios", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Model.Jogo", b =>
                 {
                     b.Property<int>("IdJogo")
@@ -448,6 +473,10 @@ namespace Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BiografiaGamer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("ContaDeletada")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -492,6 +521,25 @@ namespace Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Model.UsuarioSeguidor", b =>
+                {
+                    b.Property<int>("IdSeguidor")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdSeguido")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("IdSeguidor", "IdSeguido");
+
+                    b.HasIndex("IdSeguido")
+                        .HasDatabaseName("IX_UsuariosSeguidores_IdSeguido");
+
+                    b.ToTable("UsuariosSeguidores", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Model.Favoritos", b =>
@@ -695,6 +743,15 @@ namespace Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domain.Model.FotoPerfilUsuario", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Model.FotoPerfilUsuario", "IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Model.Post", b =>
                 {
                     b.HasOne("Domain.Model.Jogo", null)
@@ -755,6 +812,21 @@ namespace Persistence.Migrations
                     b.Navigation("SegundoAprovador");
 
                     b.Navigation("UsuarioSolicitante");
+                });
+
+            modelBuilder.Entity("Domain.Model.UsuarioSeguidor", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("IdSeguido")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Model.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("IdSeguidor")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Model.Favoritos", b =>
