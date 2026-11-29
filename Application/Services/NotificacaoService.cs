@@ -332,6 +332,32 @@ public class NotificacaoService(
             cancellationToken);
     }
 
+    public async Task NotificarNovoSeguidorAsync(
+        int idUsuarioSeguido,
+        int idUsuarioSeguidor,
+        CancellationToken cancellationToken = default)
+    {
+        if (idUsuarioSeguido <= 0 || idUsuarioSeguido == idUsuarioSeguidor)
+        {
+            return;
+        }
+
+        var nomeOrigem = await ResolverNomeUsuarioAsync(idUsuarioSeguidor, null, cancellationToken);
+
+        await notificacaoRepository.CriarAsync(
+            new CriarNotificacaoCommandDto
+            {
+                IdUsuarioDestino = idUsuarioSeguido,
+                IdUsuarioOrigem = idUsuarioSeguidor,
+                Tipo = TipoNotificacao.NovoSeguidor,
+                Titulo = "Novo seguidor",
+                Mensagem = $"{nomeOrigem} começou a seguir você.",
+                LinkDestino = $"/perfil/{idUsuarioSeguidor}",
+                IdReferencia = idUsuarioSeguidor
+            },
+            cancellationToken);
+    }
+
     public async Task NotificarSpoilerAlteradoPostAsync(
         int idUsuarioAutorPost,
         int idAvaliador,

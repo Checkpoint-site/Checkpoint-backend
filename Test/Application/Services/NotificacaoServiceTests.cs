@@ -514,4 +514,21 @@ public class NotificacaoServiceTests
             n.Tipo == TipoNotificacao.SolicitacaoModeradorAprovada &&
             n.LinkDestino == "/configuracoes");
     }
+
+    [Fact]
+    public async Task NotificarNovoSeguidorAsync_DeveCriarNotificacaoComLinkParaPerfilDoSeguidor()
+    {
+        var repo = new FakeNotificacaoRepository();
+        var service = new NotificacaoService(repo);
+
+        await service.NotificarNovoSeguidorAsync(idUsuarioSeguido: 10, idUsuarioSeguidor: 2);
+        await service.NotificarNovoSeguidorAsync(idUsuarioSeguido: 2, idUsuarioSeguidor: 2);
+
+        var notificacao = Assert.Single(repo.Armazenadas);
+        Assert.Equal(10, notificacao.IdUsuarioDestino);
+        Assert.Equal(2, notificacao.IdUsuarioOrigem);
+        Assert.Equal(TipoNotificacao.NovoSeguidor, notificacao.Tipo);
+        Assert.Equal("Bruno Diniz começou a seguir você.", notificacao.Mensagem);
+        Assert.Equal("/perfil/2", notificacao.LinkDestino);
+    }
 }

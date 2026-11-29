@@ -11,5 +11,6 @@ public enum TipoNotificacao
     ModeradorRebaixado = 7,
     SpoilerAlteradoNoPost = 8,
     NovaSolicitacaoModerador = 9,
-    PromocaoJogo = 10
+    PromocaoJogo = 10,
+    NovoSeguidor = 11
 }

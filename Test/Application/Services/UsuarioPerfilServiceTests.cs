@@ -1,4 +1,6 @@
+using Application.Dtos.Notificacoes.Responses;
 using Application.Dtos.Usuarios.Requests;
+using Application.Interfaces;
 using Application.Services;
 using Domain.Dtos.Catalogo;
 using Domain.Dtos.Catalogo.Commands;
@@ -155,12 +157,13 @@ public class UsuarioPerfilServiceTests
                 throw new NotFoundException("Jogador não encontrado.");
             }
 
-            mem.RelacoesSeguir.Add((idSeguidor, idSeguido));
+            var novaRelacao = mem.RelacoesSeguir.Add((idSeguidor, idSeguido));
             return Task.FromResult(new ResultadoSeguirUsuarioRespostDto
             {
                 IdAlvo = idSeguido,
                 Seguindo = true,
-                QuantidadeSeguidores = mem.RelacoesSeguir.Count(r => r.IdSeguido == idSeguido)
+                QuantidadeSeguidores = mem.RelacoesSeguir.Count(r => r.IdSeguido == idSeguido),
+                NovaRelacaoCriada = novaRelacao
             });
         }
 
@@ -444,5 +447,53 @@ public class UsuarioPerfilServiceTests
         var resultadoDeixar = await service.DeixarDeSeguirAsync(2, 1);
         Assert.False(resultadoDeixar.Seguindo);
         Assert.Equal(0, resultadoDeixar.QuantidadeSeguidores);
+    }
+
+    private sealed class SpyNotificacaoService : INotificacaoService
+    {
+        public List<(int IdSeguido, int IdSeguidor)> NovosSeguidores { get; } = [];
+
+        public Task NotificarNovoSeguidorAsync(int idUsuarioSeguido, int idUsuarioSeguidor, CancellationToken cancellationToken = default)
+        {
+            NovosSeguidores.Add((idUsuarioSeguido, idUsuarioSeguidor));
+            return Task.CompletedTask;
+        }
+
+        public Task<ResumoNotificacoesResponseDto> ObterMinhasNotificacoesAsync(int idUsuario, bool apenasNaoLidas = false, int limite = 30, bool incluirPromocoes = true, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ContadorNotificacoesResponseDto> ContarNaoLidasAsync(int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<NotificacaoResponseDto> MarcarComoLidaAsync(int idNotificacao, int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<MarcarTodasLidasResponseDto> MarcarTodasComoLidasAsync(int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task ExcluirAsync(int idNotificacao, int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task NotificarCurtidaPostAsync(int idUsuarioAutorPost, int idUsuarioQueCurtiu, int idPost, string? tituloPost, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarComentarioPostAsync(int idUsuarioAutorPost, int idUsuarioQueComentou, int idPost, string? nomeAutorComentario, string? tituloPost, string trechoComentario, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarCurtidaComentarioAsync(int idUsuarioAutorComentario, int idUsuarioQueCurtiu, int idPost, int idComentario, string? trechoComentario, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarNovaSolicitacaoModeradorAsync(int idSolicitacao, int idUsuarioSolicitante, string? nomeSolicitante, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarStatusSolicitacaoModeradorAsync(int idSolicitacao, int idUsuarioSolicitante, int idAvaliador, string? nomeAvaliador, StatusSolicitacaoModerador novoStatus, string? motivoRecusa = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarRebaixamentoModeradorAsync(int idUsuarioAlvo, int idAdmin, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotificarSpoilerAlteradoPostAsync(int idUsuarioAutorPost, int idAvaliador, int idPost, string? tituloPost, bool temSpoiler, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task SeguirAsync_DeveNotificarSeguidoApenasQuandoRelacaoForNova()
+    {
+        var mem = new EstadoMemoriaPerfil();
+        var spy = new SpyNotificacaoService();
+        var service = new UsuarioPerfilService(
+            new FakeUsuarioPerfilRepo(mem),
+            new FakeDiarioRepo(mem),
+            new FakeEstanteRepo(mem),
+            new FakeCatalogoRepo(mem),
+            new FakePostRepo(mem),
+            new FakeModeracaoService(mem),
+            spy);
+
+        await service.SeguirAsync(2, 1);
+        await service.SeguirAsync(2, 1);
+
+        var notificacao = Assert.Single(spy.NovosSeguidores);
+        Assert.Equal((1, 2), notificacao);
+
+        await service.DeixarDeSeguirAsync(2, 1);
+        Assert.Single(spy.NovosSeguidores);
     }
 }
