@@ -10,10 +10,15 @@ public class RegraEstanteFavoritos : RegraEstanteCatalogo
 {
     public override TipoEstante TipoEstante => TipoEstante.Favoritos;
     public override string ChaveExibicao => "favoritos";
-    public override int LimiteMaximoJogos => 100;
+    public override int LimiteMaximoJogos => 4;
 
     public override void ValidarAdicaoJogo(EstanteCatalogoRespostDto estante, JogoCatalogoRespostDto jogo)
     {
+        if (estante.Jogos.Count >= LimiteMaximoJogos && !estante.Jogos.Contains(jogo.IdJogo))
+        {
+            throw new ValidationException($"Você já escolheu seus {LimiteMaximoJogos} favoritos. Remova um deles para adicionar outro.");
+        }
+
         base.ValidarAdicaoJogo(estante, jogo);
 
         if (jogo.EmBreve)
