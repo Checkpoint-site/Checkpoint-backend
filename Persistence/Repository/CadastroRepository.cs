@@ -26,6 +26,11 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
 
         try
         {
+            var temDataUrl = UsuarioPerfilRepository.TentarDecodificarDataUrl(
+                command.FotoPerfil,
+                out var bytesFoto,
+                out var contentTypeFoto);
+
             var usuario = new Usuario
             {
                 Nome = command.Nome,
@@ -33,11 +38,26 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
                 Senha = command.Senha,
                 TipoPerfil = command.TipoPerfil,
                 ContaDeletada = false,
-                FotoPerfil = command.FotoPerfil
+                FotoPerfil = temDataUrl ? null : command.FotoPerfil
             };
 
             await context.Usuarios.AddAsync(usuario);
             await context.SaveChangesAsync();
+
+            if (temDataUrl)
+            {
+                var agora = DateTime.UtcNow;
+                await context.FotosPerfilUsuarios.AddAsync(new FotoPerfilUsuario
+                {
+                    IdUsuario = usuario.Id,
+                    Dados = bytesFoto,
+                    ContentType = contentTypeFoto,
+                    TamanhoBytes = bytesFoto.Length,
+                    DataAtualizacao = agora
+                });
+                usuario.FotoPerfil = UsuarioPerfilRepository.ConstruirRotaFotoPerfil(usuario.Id, agora);
+                await context.SaveChangesAsync();
+            }
 
             return new CadastroRespostDto
             {
