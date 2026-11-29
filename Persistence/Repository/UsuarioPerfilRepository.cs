@@ -241,7 +241,8 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
                 r => r.IdSeguidor == idSeguidor && r.IdSeguido == idSeguido,
                 cancellationToken);
 
-        if (relacaoExistente is null)
+        var novaRelacaoCriada = relacaoExistente is null;
+        if (novaRelacaoCriada)
         {
             await context.UsuariosSeguidores.AddAsync(new UsuarioSeguidor
             {
@@ -259,7 +260,8 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
         {
             IdAlvo = idSeguido,
             Seguindo = true,
-            QuantidadeSeguidores = totalSeguidores
+            QuantidadeSeguidores = totalSeguidores,
+            NovaRelacaoCriada = novaRelacaoCriada
         };
     }
 

@@ -45,4 +45,5 @@ public record ResultadoSeguirUsuarioRespostDto
     public required int IdAlvo { get; init; }
     public required bool Seguindo { get; init; }
     public required int QuantidadeSeguidores { get; init; }
+    public bool NovaRelacaoCriada { get; init; }
 }

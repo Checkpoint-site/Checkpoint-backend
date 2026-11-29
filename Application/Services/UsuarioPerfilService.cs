@@ -19,7 +19,8 @@ public class UsuarioPerfilService(
     IEstanteRepository estanteRepository,
     ICatalogoRepository catalogoRepository,
     IPostRepository postRepository,
-    IModeracaoFotoService moderacaoFotoService
+    IModeracaoFotoService moderacaoFotoService,
+    INotificacaoService? notificacaoService = null
 ) : IUsuarioPerfilService
 {
     private const int TamanhoMaximoFotoBytes = 10 * 1024 * 1024; // 10 MB
@@ -163,6 +164,12 @@ public class UsuarioPerfilService(
         }
 
         var resultado = await usuarioPerfilRepository.SeguirAsync(idSeguidor, idSeguido, cancellationToken);
+
+        if (resultado.NovaRelacaoCriada && notificacaoService is not null)
+        {
+            await notificacaoService.NotificarNovoSeguidorAsync(idSeguido, idSeguidor, cancellationToken);
+        }
+
         return new ResultadoSeguirUsuarioResponseDto
         {
             IdAlvo = resultado.IdAlvo,

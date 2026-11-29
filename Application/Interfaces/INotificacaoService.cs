@@ -74,6 +74,11 @@ public interface INotificacaoService
         int idAdmin,
         CancellationToken cancellationToken = default);
 
+    Task NotificarNovoSeguidorAsync(
+        int idUsuarioSeguido,
+        int idUsuarioSeguidor,
+        CancellationToken cancellationToken = default);
+
     Task NotificarSpoilerAlteradoPostAsync(
         int idUsuarioAutorPost,
         int idAvaliador,
