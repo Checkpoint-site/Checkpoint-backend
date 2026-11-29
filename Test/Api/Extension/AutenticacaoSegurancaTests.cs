@@ -1,6 +1,8 @@
 using Api.Extension;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Test.Api.Extension;
@@ -36,6 +38,13 @@ public class AutenticacaoSegurancaTests : IDisposable
 
         // Assert
         Assert.NotNull(provider);
+
+        var jwtOptions = provider
+            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme);
+
+        Assert.False(jwtOptions.MapInboundClaims);
+        Assert.Equal("role", jwtOptions.TokenValidationParameters.RoleClaimType);
     }
 
     [Fact]
