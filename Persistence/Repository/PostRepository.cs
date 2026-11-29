@@ -247,7 +247,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         {
             IdAlvo = idPost,
             Curtido = agoraCurtido,
-            QuantidadeCurtidas = post.QuantidadeCurtidas
+            QuantidadeCurtidas = post.QuantidadeCurtidas,
+            IdUsuarioAutorAlvo = post.IdUsuario,
+            IdPostRelacionado = post.IdPost,
+            TituloAlvo = post.Titulo
         };
     }
 
@@ -410,7 +413,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         {
             IdAlvo = idComentario,
             Curtido = agoraCurtido,
-            QuantidadeCurtidas = comentario.QuantidadeCurtidas
+            QuantidadeCurtidas = comentario.QuantidadeCurtidas,
+            IdUsuarioAutorAlvo = comentario.IdUsuario,
+            IdPostRelacionado = comentario.IdPost,
+            TituloAlvo = comentario.Conteudo
         };
     }
 

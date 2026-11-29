@@ -21,6 +21,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<CurtidaPost> CurtidasPosts { get; set; }
     public DbSet<CurtidaComentario> CurtidasComentarios { get; set; }
     public DbSet<RegistroDiario> RegistrosDiario { get; set; }
+    public DbSet<Notificacao> Notificacoes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

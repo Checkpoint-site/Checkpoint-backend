@@ -18,7 +18,8 @@ public class PostService(
     ICatalogoRepository catalogoRepository,
     IEngajamentoLoggerRepository loggerRepository,
     ISteamStoreService steamStoreService,
-    ICatalogoCacheService cacheService
+    ICatalogoCacheService cacheService,
+    INotificacaoService? notificacaoService = null
 ) : IPostService
 {
     private static readonly TimeSpan TtlOfertaTemporaria = TimeSpan.FromMinutes(30);
@@ -178,6 +179,17 @@ public class PostService(
         }
 
         var resultado = await postRepository.AlternarCurtidaPostAsync(idPost, idUsuario, cancellationToken);
+
+        if (resultado.Curtido && notificacaoService is not null && resultado.IdUsuarioAutorAlvo.HasValue)
+        {
+            await notificacaoService.NotificarCurtidaPostAsync(
+                resultado.IdUsuarioAutorAlvo.Value,
+                idUsuario,
+                idPost,
+                resultado.TituloAlvo,
+                cancellationToken);
+        }
+
         return PostMapper.ToCurtidaResponse(resultado);
     }
 
@@ -216,6 +228,22 @@ public class PostService(
             },
             cancellationToken);
 
+        if (notificacaoService is not null)
+        {
+            var post = await postRepository.ObterPorIdAsync(idPost, idUsuario, cancellationToken);
+            if (post is not null)
+            {
+                await notificacaoService.NotificarComentarioPostAsync(
+                    post.IdUsuario,
+                    idUsuario,
+                    idPost,
+                    comentario.NomeAutor,
+                    post.Titulo,
+                    comentario.Conteudo,
+                    cancellationToken);
+            }
+        }
+
         return PostMapper.ToComentarioResponse(comentario);
     }
 
@@ -230,6 +258,21 @@ public class PostService(
         }
 
         var resultado = await postRepository.AlternarCurtidaComentarioAsync(idComentario, idUsuario, cancellationToken);
+
+        if (resultado.Curtido
+            && notificacaoService is not null
+            && resultado.IdUsuarioAutorAlvo.HasValue
+            && resultado.IdPostRelacionado.HasValue)
+        {
+            await notificacaoService.NotificarCurtidaComentarioAsync(
+                resultado.IdUsuarioAutorAlvo.Value,
+                idUsuario,
+                resultado.IdPostRelacionado.Value,
+                idComentario,
+                resultado.TituloAlvo,
+                cancellationToken);
+        }
+
         return PostMapper.ToCurtidaResponse(resultado);
     }
 

@@ -255,6 +255,62 @@ namespace Persistence.Migrations
                     b.ToTable("Jogos", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Model.Notificacao", b =>
+                {
+                    b.Property<int>("IdNotificacao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdNotificacao"));
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DataLeitura")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("IdReferencia")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuarioDestino")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuarioOrigem")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Lida")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LinkDestino")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("nvarchar(140)");
+
+                    b.HasKey("IdNotificacao");
+
+                    b.HasIndex("IdUsuarioOrigem");
+
+                    b.HasIndex("IdUsuarioDestino", "Lida", "DataCriacao");
+
+                    b.ToTable("Notificacoes", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Model.Post", b =>
                 {
                     b.Property<int>("IdPost")
@@ -693,6 +749,24 @@ namespace Persistence.Migrations
                         .HasForeignKey("IdUsuario")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Model.Notificacao", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", "UsuarioDestino")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioDestino")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Model.Usuario", "UsuarioOrigem")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioOrigem")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("UsuarioDestino");
+
+                    b.Navigation("UsuarioOrigem");
                 });
 
             modelBuilder.Entity("Domain.Model.Post", b =>

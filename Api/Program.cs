@@ -4,6 +4,7 @@ using Api.Endpoints.Diario;
 using Api.Endpoints.Estantes;
 using Api.Endpoints.Login;
 using Api.Endpoints.Moderacao;
+using Api.Endpoints.Notificacoes;
 using Api.Endpoints.Posts;
 using Api.Endpoints.Vitrine;
 using Api.Extension;
@@ -47,6 +48,7 @@ var api = app.MapGroup("/api/v1")
 api.MapLoginEndpoint();
 api.MapCadastroEndpoint();
 api.MapModeracaoEndpoint();
+api.MapNotificacaoEndpoint();
 api.MapCatalogoEndpoint();
 api.MapEstanteEndpoint();
 api.MapPostEndpoint();
