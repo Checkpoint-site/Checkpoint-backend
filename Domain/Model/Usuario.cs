@@ -12,5 +12,6 @@ public class Usuario
     public bool ContaDeletada { get; set; } = false;
     public DateTime? SuspensoAte { get; set; }
     public string? FotoPerfil { get; set; }
+    public string? BiografiaGamer { get; set; }
     public int QuantidadeSeguidores { get; set; } = 0;
 }

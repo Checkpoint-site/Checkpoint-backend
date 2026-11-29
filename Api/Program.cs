@@ -6,6 +6,7 @@ using Api.Endpoints.Login;
 using Api.Endpoints.Moderacao;
 using Api.Endpoints.Notificacoes;
 using Api.Endpoints.Posts;
+using Api.Endpoints.Usuarios;
 using Api.Endpoints.Vitrine;
 using Api.Extension;
 using Api.Middleware;
@@ -54,5 +55,6 @@ api.MapEstanteEndpoint();
 api.MapPostEndpoint();
 api.MapDiarioEndpoint();
 api.MapVitrineEndpoint();
+api.MapUsuarioEndpoint();
 
 app.Run();
