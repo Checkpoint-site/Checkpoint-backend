@@ -40,6 +40,7 @@ public static class InjecaoDependencia
         services.AddScoped<IEngajamentoLoggerRepository, EngajamentoLoggerRepository>();
         services.AddScoped<IPostRepository, PostRepository>();
         services.AddScoped<IDiarioRepository, DiarioRepository>();
+        services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
         services.AddScoped<IUsuarioPerfilRepository, UsuarioPerfilRepository>();
         services.AddScoped<ICatalogoCacheService, RedisCatalogoCacheService>();
 
@@ -68,6 +69,7 @@ public static class InjecaoDependencia
         services.AddScoped<IEstanteService, EstanteService>();
         services.AddScoped<IPostService, PostService>();
         services.AddScoped<IDiarioService, DiarioService>();
+        services.AddScoped<INotificacaoService, NotificacaoService>();
         services.AddScoped<IVitrineService, VitrineService>();
         services.AddScoped<IUsuarioPerfilService, UsuarioPerfilService>();
 

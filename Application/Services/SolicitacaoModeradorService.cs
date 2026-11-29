@@ -9,7 +9,10 @@ using Domain.Model;
 
 namespace Application.Services;
 
-public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository repository) : ISolicitacaoModeradorService
+public class SolicitacaoModeradorService(
+    ISolicitacaoModeradorRepository repository,
+    INotificacaoService? notificacaoService = null
+) : ISolicitacaoModeradorService
 {
     public async Task<SolicitacaoModeradorResponseDto> SolicitarAsync(
         int idUsuarioSolicitante,
@@ -56,6 +59,15 @@ public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository reposit
         };
 
         var criada = await repository.CriarAsync(novaSolicitacao);
+
+        if (notificacaoService is not null)
+        {
+            await notificacaoService.NotificarNovaSolicitacaoModeradorAsync(
+                criada.Id,
+                idUsuarioSolicitante,
+                usuario.Nome);
+        }
+
         return MapearResposta(criada);
     }
 
@@ -111,6 +123,17 @@ public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository reposit
         await repository.SalvarAlteracoesAsync();
 
         var atualizada = await repository.ObterPorIdAsync(solicitacao.Id) ?? solicitacao;
+
+        if (notificacaoService is not null)
+        {
+            await notificacaoService.NotificarStatusSolicitacaoModeradorAsync(
+                atualizada.Id,
+                atualizada.IdUsuarioSolicitante,
+                avaliador.Id,
+                avaliador.Nome,
+                atualizada.Status);
+        }
+
         return MapearResposta(atualizada);
     }
 
@@ -134,6 +157,18 @@ public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository reposit
         await repository.SalvarAlteracoesAsync();
 
         var atualizada = await repository.ObterPorIdAsync(solicitacao.Id) ?? solicitacao;
+
+        if (notificacaoService is not null)
+        {
+            await notificacaoService.NotificarStatusSolicitacaoModeradorAsync(
+                atualizada.Id,
+                atualizada.IdUsuarioSolicitante,
+                avaliador.Id,
+                avaliador.Nome,
+                atualizada.Status,
+                atualizada.MotivoRecusa);
+        }
+
         return MapearResposta(atualizada);
     }
 
@@ -178,6 +213,11 @@ public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository reposit
 
         alvo.TipoPerfil = TipoPerfilUsuario.Regular;
         await repository.SalvarAlteracoesAsync();
+
+        if (notificacaoService is not null)
+        {
+            await notificacaoService.NotificarRebaixamentoModeradorAsync(alvo.Id, admin.Id);
+        }
     }
 
     public async Task<PostSpoilerResponseDto> AlterarSpoilerPostAsync(
@@ -200,6 +240,16 @@ public class SolicitacaoModeradorService(ISolicitacaoModeradorRepository reposit
 
         RegrasModeracaoUtil.AlterarMarcaSpoilerPost(post, request.TemSpoiler);
         await repository.SalvarAlteracoesAsync();
+
+        if (notificacaoService is not null)
+        {
+            await notificacaoService.NotificarSpoilerAlteradoPostAsync(
+                post.IdUsuario,
+                avaliador.Id,
+                post.IdPost,
+                post.Titulo,
+                post.TemSpoiler);
+        }
 
         return new PostSpoilerResponseDto
         {
