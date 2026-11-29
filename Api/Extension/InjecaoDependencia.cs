@@ -41,6 +41,7 @@ public static class InjecaoDependencia
         services.AddScoped<IPostRepository, PostRepository>();
         services.AddScoped<IDiarioRepository, DiarioRepository>();
         services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
+        services.AddScoped<IUsuarioPerfilRepository, UsuarioPerfilRepository>();
         services.AddScoped<ICatalogoCacheService, RedisCatalogoCacheService>();
 
         services.AddHttpClient<ISteamStoreService, SteamStoreService>(client =>
@@ -70,6 +71,7 @@ public static class InjecaoDependencia
         services.AddScoped<IDiarioService, DiarioService>();
         services.AddScoped<INotificacaoService, NotificacaoService>();
         services.AddScoped<IVitrineService, VitrineService>();
+        services.AddScoped<IUsuarioPerfilService, UsuarioPerfilService>();
 
         return services;
     }

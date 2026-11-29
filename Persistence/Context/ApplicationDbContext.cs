@@ -6,6 +6,8 @@ namespace Persistence.Context;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
     public DbSet<Usuario> Usuarios { get; set; }
+    public DbSet<FotoPerfilUsuario> FotosPerfilUsuarios { get; set; }
+    public DbSet<UsuarioSeguidor> UsuariosSeguidores { get; set; }
     public DbSet<SolicitacaoModerador> SolicitacoesModerador { get; set; }
     public DbSet<Jogo> Jogos { get; set; }
     public DbSet<Catalogo> Catalogos { get; set; }

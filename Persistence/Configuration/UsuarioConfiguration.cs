@@ -46,6 +46,10 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
             .IsRequired(false)
             .HasColumnType("nvarchar(max)");
 
+        builder.Property(e => e.BiografiaGamer)
+            .IsRequired(false)
+            .HasMaxLength(500);
+
         builder.Property(e => e.QuantidadeSeguidores)
             .IsRequired()
             .HasDefaultValue(0);
