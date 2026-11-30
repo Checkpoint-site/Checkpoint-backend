@@ -226,6 +226,11 @@ public class NotificacaoServiceTests
         public Task<(PostDetalheRespostDto Post, bool FoiCriadoNovo)> SalvarOuAtualizarDoUsuarioNoJogoAsync(SalvarPostCommandDto command, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<bool> RemoverComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
+
+            Task.FromResult(false);
+
+
         public Task<bool> ExcluirAsync(int idPost, int idUsuarioSolicitante, bool podeModerar = false, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
@@ -313,6 +318,12 @@ public class NotificacaoServiceTests
     {
         public Task<IReadOnlyList<RegistroDiarioRespostDto>> ListarPorUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<RegistroDiarioRespostDto?> ObterPorUsuarioEJogoAsync(int idUsuario, int idJogo, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<NotaOrfaRespostDto>>([]);
+
+        public Task RemoverNotaAsync(int idUsuario, int idJogo, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
         public Task<RegistroDiarioRespostDto> SalvarOuAtualizarAsync(SalvarAvaliacaoDiarioCommandDto command, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<RegistroDiarioRespostDto> AlternarJogadoAsync(int idUsuario, int idJogo, bool jogado, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }

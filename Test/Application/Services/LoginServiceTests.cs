@@ -95,7 +95,8 @@ public class LoginServiceTests : IDisposable
         };
 
         var ex = await Assert.ThrowsAsync<ForbiddenException>(() => service.AutenticarAsync(request));
-        Assert.Equal("Esta conta está temporariamente suspensa.", ex.Message);
+        Assert.StartsWith("Esta conta está suspensa até ", ex.Message);
+        Assert.Contains(DateTime.UtcNow.AddDays(5).ToString("dd/MM/yyyy"), ex.Message);
     }
 
     [Fact]

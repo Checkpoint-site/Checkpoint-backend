@@ -5,9 +5,9 @@ namespace Domain.Interfaces.Repository;
 public interface IContaRepository
 {
     /// <summary>
-    /// Indica se o usuário existe e não teve a conta excluída.
+    /// Perfil e suspensão atuais de uma conta não excluída. Contas excluídas ou inexistentes retornam null.
     /// </summary>
-    Task<bool> ContaAtivaAsync(int idUsuario, CancellationToken cancellationToken = default);
+    Task<SituacaoContaRespostDto?> ObterSituacaoAsync(int idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtém as credenciais de uma conta ativa. Contas excluídas retornam null.

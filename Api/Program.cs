@@ -27,7 +27,7 @@ builder.Services.AddEndpointsApiExplorer()
                 .AddInjecaoDependencia()
                 .AddAutenticacaoSeguranca(builder.Configuration);
 
-if (LimpezaCatalogoComando.FoiSolicitado(args))
+if (LimpezaCatalogoComando.FoiSolicitado(args) || CorrecaoNotasComando.FoiSolicitado(args))
 {
     // Filtro sem categoria registrado depois do appsettings: prevalece sobre o "Default" de lá.
     builder.Logging.AddFilter(level => level >= LogLevel.Warning);
@@ -38,6 +38,12 @@ var app = builder.Build();
 if (LimpezaCatalogoComando.FoiSolicitado(args))
 {
     Environment.ExitCode = await LimpezaCatalogoComando.ExecutarAsync(app.Services, args);
+    return;
+}
+
+if (CorrecaoNotasComando.FoiSolicitado(args))
+{
+    Environment.ExitCode = await CorrecaoNotasComando.ExecutarAsync(app.Services, args);
     return;
 }
 

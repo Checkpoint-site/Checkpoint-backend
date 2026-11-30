@@ -204,6 +204,33 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         return true;
     }
 
+    public async Task<bool> RemoverComentarioAsync(
+        int idComentario,
+        CancellationToken cancellationToken = default)
+    {
+        var comentario = await context.Comentarios
+            .FirstOrDefaultAsync(c => c.IdComentario == idComentario && !c.ComentarioDeletado, cancellationToken);
+
+        if (comentario is null)
+        {
+            return false;
+        }
+
+        comentario.ComentarioDeletado = true;
+
+        var post = await context.Posts
+            .FirstOrDefaultAsync(p => p.IdPost == comentario.IdPost, cancellationToken);
+
+        if (post is not null)
+        {
+            post.QuantidadeComentarios = Math.Max(0, post.QuantidadeComentarios - 1);
+            await AtualizarLoggersComentarioAsync(post, comentario.IdUsuario, delta: -1, cancellationToken);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<ResultadoCurtidaRespostDto> AlternarCurtidaPostAsync(
         int idPost,
         int idUsuario,

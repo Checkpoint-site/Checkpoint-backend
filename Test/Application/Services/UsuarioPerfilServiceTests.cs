@@ -245,6 +245,16 @@ public class UsuarioPerfilServiceTests
         public Task<RegistroDiarioRespostDto?> ObterPorUsuarioEJogoAsync(int idUsuario, int idJogo, CancellationToken ct = default) =>
             Task.FromResult(mem.RegistrosDiario.FirstOrDefault(r => r.IdUsuario == idUsuario && r.IdJogo == idJogo));
 
+        public Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(CancellationToken cancellationToken = default) =>
+
+            Task.FromResult<IReadOnlyList<NotaOrfaRespostDto>>([]);
+
+
+        public Task RemoverNotaAsync(int idUsuario, int idJogo, CancellationToken cancellationToken = default) =>
+
+            Task.CompletedTask;
+
+
         public Task<RegistroDiarioRespostDto> SalvarOuAtualizarAsync(SalvarAvaliacaoDiarioCommandDto command, CancellationToken ct = default) =>
             throw new NotSupportedException();
     }
@@ -307,6 +317,11 @@ public class UsuarioPerfilServiceTests
 
         public Task<(PostDetalheRespostDto Post, bool FoiCriadoNovo)> SalvarOuAtualizarDoUsuarioNoJogoAsync(SalvarPostCommandDto command, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
+        public Task<bool> RemoverComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
+
+            Task.FromResult(false);
+
 
         public Task<bool> ExcluirAsync(int idPost, int idUsuarioSolicitante, bool podeModerar = false, CancellationToken ct = default) =>
             throw new NotSupportedException();

@@ -38,8 +38,10 @@ public class ContaServiceTests : IDisposable
     {
         public readonly List<UsuarioMemoria> Usuarios = [];
 
-        public Task<bool> ContaAtivaAsync(int idUsuario, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Usuarios.Any(u => u.Id == idUsuario && !u.ContaDeletada));
+        public Task<SituacaoContaRespostDto?> ObterSituacaoAsync(int idUsuario, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Usuarios.Any(u => u.Id == idUsuario && !u.ContaDeletada)
+                ? new SituacaoContaRespostDto { TipoPerfil = TipoPerfilUsuario.Regular }
+                : null);
 
         public Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(int idUsuario, CancellationToken cancellationToken = default)
         {
@@ -108,6 +110,20 @@ public class ContaServiceTests : IDisposable
         }
     }
 
+    private sealed class FakeEmailBanidoRepository : IEmailBanidoRepository
+    {
+        public readonly HashSet<string> Banidos = new(StringComparer.OrdinalIgnoreCase);
+
+        public Task<bool> EstaBanidoAsync(string email, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Banidos.Contains(email));
+
+        public Task BanirAsync(string email, int? idUsuarioBanido, int idAdmin, string motivo, CancellationToken cancellationToken = default)
+        {
+            Banidos.Add(email);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class FakeEmailService : IEmailService
     {
         public readonly List<(string Destinatario, string Assunto, string Corpo)> Enviados = [];
@@ -128,6 +144,7 @@ public class ContaServiceTests : IDisposable
     private readonly FakeContaRepository _repository = new();
     private readonly FakeCodigoVerificacaoService _codigos = new();
     private readonly FakeEmailService _emails = new();
+    private readonly FakeEmailBanidoRepository _banidos = new();
 
     private ContaService CriarServico()
     {
@@ -146,7 +163,7 @@ public class ContaServiceTests : IDisposable
             Senha = Hash.GerarHashSenha("outra-senha")
         });
 
-        return new ContaService(_repository, _codigos, _emails);
+        return new ContaService(_repository, _banidos, _codigos, _emails);
     }
 
     private UsuarioMemoria Bruno => _repository.Usuarios.Single(u => u.Id == 1);
@@ -358,6 +375,18 @@ public class ContaServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SolicitarTrocaEmail_EmailBanido_LancaForbiddenSemEnviarCodigo()
+    {
+        var service = CriarServico();
+        _banidos.Banidos.Add("banido@checkpoint.gg");
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.SolicitarTrocaEmailAsync(1,
+            new SolicitarTrocaEmailRequestDto { NovoEmail = "banido@checkpoint.gg", SenhaAtual = SenhaAtual }));
+
+        Assert.Empty(_emails.Enviados);
+    }
+
+    [Fact]
     public async Task ConfirmarTrocaEmail_CodigoErrado_NaoTroca()
     {
         var service = CriarServico();
@@ -407,7 +436,7 @@ public class ContaServiceTests : IDisposable
         await service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = SenhaAtual });
 
         Assert.True(Bruno.ContaDeletada);
-        Assert.False(await _repository.ContaAtivaAsync(1));
+        Assert.Null(await _repository.ObterSituacaoAsync(1));
         Assert.False(await _repository.EmailEmUsoAsync("bruno@checkpoint.gg"));
     }
 

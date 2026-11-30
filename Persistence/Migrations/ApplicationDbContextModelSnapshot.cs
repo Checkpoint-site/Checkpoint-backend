@@ -22,6 +22,54 @@ namespace Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Model.AcaoModeracao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("IdComentario")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdModerador")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdPost")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuarioAlvo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DataCriacao");
+
+                    b.HasIndex("IdModerador");
+
+                    b.HasIndex("IdUsuarioAlvo");
+
+                    b.ToTable("AcoesModeracao", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Model.Catalogo", b =>
                 {
                     b.Property<int>("IdCatalogo")
@@ -123,6 +171,43 @@ namespace Persistence.Migrations
                     b.HasDiscriminator<string>("TipoCurtida").HasValue("Curtida");
 
                     b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("Domain.Model.EmailBanido", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<int>("IdAdmin")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuarioBanido")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("IdAdmin");
+
+                    b.ToTable("EmailsBanidos", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Model.EngajamentoLogger", b =>
@@ -775,6 +860,24 @@ namespace Persistence.Migrations
                     b.ToTable("UsuarioLoggers", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Model.AcaoModeracao", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", "Moderador")
+                        .WithMany()
+                        .HasForeignKey("IdModerador")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Model.Usuario", "UsuarioAlvo")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioAlvo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Moderador");
+
+                    b.Navigation("UsuarioAlvo");
+                });
+
             modelBuilder.Entity("Domain.Model.Catalogo", b =>
                 {
                     b.HasOne("Domain.Model.Usuario", null)
@@ -804,6 +907,15 @@ namespace Persistence.Migrations
                     b.HasOne("Domain.Model.Usuario", null)
                         .WithMany()
                         .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Model.EmailBanido", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("IdAdmin")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

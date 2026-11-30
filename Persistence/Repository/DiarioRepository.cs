@@ -162,6 +162,37 @@ public class DiarioRepository(ApplicationDbContext context) : IDiarioRepository
             ?? throw new NotFoundException("Registro do diário não pôde ser recuperado após salvar.");
     }
 
+    public async Task RemoverNotaAsync(int idUsuario, int idJogo, CancellationToken cancellationToken = default)
+    {
+        await context.RegistrosDiario
+            .Where(r => r.IdUsuario == idUsuario && r.IdJogo == idJogo && r.NotaFogueiras != null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.NotaFogueiras, (double?)null)
+                .SetProperty(r => r.DataAtualizacao, DateTime.UtcNow),
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(CancellationToken cancellationToken = default)
+    {
+        return await (
+            from registro in context.RegistrosDiario.AsNoTracking()
+            join usuario in context.Usuarios on registro.IdUsuario equals usuario.Id
+            join jogo in context.Jogos on registro.IdJogo equals jogo.IdJogo
+            where registro.NotaFogueiras != null
+                && context.Posts.Any(p => p.IdUsuario == registro.IdUsuario && p.IdJogo == registro.IdJogo && p.PostDeletado)
+                && !context.Posts.Any(p => p.IdUsuario == registro.IdUsuario && p.IdJogo == registro.IdJogo && !p.PostDeletado)
+            orderby usuario.Nome, jogo.Nome
+            select new NotaOrfaRespostDto
+            {
+                IdUsuario = registro.IdUsuario,
+                NomeUsuario = usuario.Nome,
+                IdJogo = registro.IdJogo,
+                NomeJogo = jogo.Nome,
+                Nota = registro.NotaFogueiras!.Value
+            })
+            .ToListAsync(cancellationToken);
+    }
+
     private static void AplicarDadosRegistro(RegistroDiario registro, SalvarAvaliacaoDiarioCommandDto command)
     {
         if (command.NotaFogueiras.HasValue)

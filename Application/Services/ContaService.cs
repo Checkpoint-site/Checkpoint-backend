@@ -15,6 +15,7 @@ namespace Application.Services;
 
 public class ContaService(
     IContaRepository repository,
+    IEmailBanidoRepository emailBanidoRepository,
     ICodigoVerificacaoService codigoVerificacaoService,
     IEmailService emailService
 ) : IContaService
@@ -84,6 +85,8 @@ public class ContaService(
             throw new ConflictException("Este e-mail já está em uso.");
         }
 
+        await GarantirEmailNaoBanidoAsync(novoEmail, cancellationToken);
+
         var codigo = CodigoVerificacaoUtil.GerarCodigo();
         await codigoVerificacaoService.SalvarCodigoAsync(
             ChaveCodigoTrocaEmail(idUsuario, novoEmail),
@@ -120,6 +123,8 @@ public class ContaService(
 
         var credenciais = await repository.ObterCredenciaisAsync(idUsuario, cancellationToken)
             ?? throw new NotFoundException("Conta não encontrada.");
+
+        await GarantirEmailNaoBanidoAsync(novoEmail, cancellationToken);
 
         var atualizado = await repository.AtualizarEmailAsync(credenciais.Id, novoEmail, cancellationToken);
         if (!atualizado)
@@ -212,6 +217,14 @@ public class ContaService(
         }
 
         return email[0] + new string('*', arroba - 1) + email[arroba..];
+    }
+
+    private async Task GarantirEmailNaoBanidoAsync(string email, CancellationToken cancellationToken)
+    {
+        if (await emailBanidoRepository.EstaBanidoAsync(email, cancellationToken))
+        {
+            throw new ForbiddenException("Este e-mail foi banido do Checkpoint e não pode ser usado.");
+        }
     }
 
     private static void ValidarNovaSenha(string? novaSenha)

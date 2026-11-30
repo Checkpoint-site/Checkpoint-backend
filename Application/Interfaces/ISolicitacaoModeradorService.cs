@@ -11,6 +11,4 @@ public interface ISolicitacaoModeradorService
     Task<SolicitacaoModeradorResponseDto> AprovarAsync(int idSolicitacao, int idAvaliador);
     Task<SolicitacaoModeradorResponseDto> RecusarAsync(int idSolicitacao, int idAvaliador, RecusarSolicitacaoModeradorRequestDto request);
     Task<SolicitacaoModeradorResponseDto> CancelarAsync(int idSolicitacao, int idUsuarioSolicitante);
-    Task RebaixarModeradorAsync(int idAdmin, int idUsuarioAlvo);
-    Task<PostSpoilerResponseDto> AlterarSpoilerPostAsync(int idPost, int idAvaliador, AlterarSpoilerPostRequestDto request);
 }

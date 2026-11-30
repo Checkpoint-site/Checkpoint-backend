@@ -10,11 +10,19 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
     // Domínio reservado (RFC 2606): nunca recebe e-mail e nunca colide com um cadastro real.
     private const string DominioEmailContaExcluida = "conta-excluida.invalid";
 
-    public async Task<bool> ContaAtivaAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task<SituacaoContaRespostDto?> ObterSituacaoAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default)
     {
         return await context.Usuarios
             .AsNoTracking()
-            .AnyAsync(u => u.Id == idUsuario && !u.ContaDeletada, cancellationToken);
+            .Where(u => u.Id == idUsuario && !u.ContaDeletada)
+            .Select(u => new SituacaoContaRespostDto
+            {
+                TipoPerfil = u.TipoPerfil,
+                SuspensoAte = u.SuspensoAte
+            })
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(

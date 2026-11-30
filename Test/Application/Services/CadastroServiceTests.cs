@@ -56,6 +56,15 @@ public class CadastroServiceTests : IDisposable
         }
     }
 
+    private sealed class FakeEmailBanidoRepository(params string[] banidos) : IEmailBanidoRepository
+    {
+        public Task<bool> EstaBanidoAsync(string email, CancellationToken cancellationToken = default) =>
+            Task.FromResult(banidos.Contains(email, StringComparer.OrdinalIgnoreCase));
+
+        public Task BanirAsync(string email, int? idUsuarioBanido, int idAdmin, string motivo, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
     private sealed class FakeCodigoVerificacaoService : ICodigoVerificacaoService
     {
         public readonly Dictionary<string, string> Codigos = new(StringComparer.OrdinalIgnoreCase);
@@ -104,7 +113,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         var request = new VerificarEmailRequestDto { Email = "novo@jogador.com" };
 
@@ -121,7 +130,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         fakeCodigo.Codigos["existente@jogador.com"] = "123456";
         await service.CadastrarAsync(new CadastroRequestDto
@@ -148,7 +157,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         var request = new SolicitarCodigoRequestDto { Email = "arthur@van-der-linde.com" };
 
@@ -167,7 +176,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         fakeCodigo.Codigos["arthur@van-der-linde.com"] = "111111";
         await service.CadastrarAsync(new CadastroRequestDto
@@ -191,7 +200,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         fakeCodigo.Codigos["john@beechershope.com"] = "654321";
 
@@ -223,7 +232,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService { FotoSegura = false };
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         fakeCodigo.Codigos["jogador@checkpoint.com"] = "123456";
 
@@ -247,7 +256,7 @@ public class CadastroServiceTests : IDisposable
         var fakeCodigo = new FakeCodigoVerificacaoService();
         var fakeEmail = new FakeEmailService();
         var fakeModeracao = new FakeModeracaoFotoService();
-        var service = new CadastroService(fakeRepo, fakeCodigo, fakeEmail, fakeModeracao);
+        var service = new CadastroService(fakeRepo, new FakeEmailBanidoRepository(), fakeCodigo, fakeEmail, fakeModeracao);
 
         fakeCodigo.Codigos["john@beechershope.com"] = "654321";
 
@@ -261,5 +270,25 @@ public class CadastroServiceTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() => service.CadastrarAsync(request));
         Assert.Equal("Código de verificação inválido ou expirado.", ex.Message);
+    }
+
+    [Fact]
+    public async Task EmailBanido_NaoRecebeCodigoNemApareceDisponivel()
+    {
+        var fakeCodigo = new FakeCodigoVerificacaoService();
+        var fakeEmail = new FakeEmailService();
+        var service = new CadastroService(
+            new FakeCadastroRepository(),
+            new FakeEmailBanidoRepository("banido@checkpoint.gg"),
+            fakeCodigo,
+            fakeEmail,
+            new FakeModeracaoFotoService());
+
+        var disponibilidade = await service.VerificarDisponibilidadeAsync(new VerificarEmailRequestDto { Email = "BANIDO@checkpoint.gg" });
+        Assert.False(disponibilidade.Disponivel);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            service.SolicitarCodigoAsync(new SolicitarCodigoRequestDto { Email = "banido@checkpoint.gg" }));
+        Assert.Empty(fakeCodigo.Codigos);
     }
 }

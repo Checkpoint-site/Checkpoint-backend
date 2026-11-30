@@ -85,13 +85,12 @@ public static class PostEndpoint
             CancellationToken cancellationToken) =>
         {
             var idUsuario = user.ObterIdUsuarioObrigatorio();
-            var role = user.ObterRoleOpcional();
-            await service.ExcluirAsync(idPost, idUsuario, role, cancellationToken);
+            await service.ExcluirAsync(idPost, idUsuario, cancellationToken);
             return TypedResults.NoContent();
         })
         .RequireAuthorization()
         .WithName("ExcluirPost")
-        .WithSummary("Exclui uma review (autor ou moderador/admin) e recalcula a média de fogueiras")
+        .WithSummary("Exclui a própria review e recalcula a média de fogueiras (moderação usa DELETE /moderacao/posts/{id})")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status403Forbidden)
