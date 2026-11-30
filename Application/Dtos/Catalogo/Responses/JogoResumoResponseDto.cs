@@ -20,4 +20,7 @@ public record JogoResumoResponseDto
     public double MediaFogueiras { get; init; }
     public int TotalAvaliacoes { get; init; }
     public required IReadOnlyList<string> Generos { get; init; }
+
+    /// <summary>Explicação curta da recomendação (ex.: "Porque você curtiu Hollow Knight"). Nulo fora de recomendações.</summary>
+    public string? MotivoRecomendacao { get; init; }
 }

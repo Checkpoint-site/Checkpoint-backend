@@ -48,6 +48,7 @@ public static class InjecaoDependencia
         services.AddScoped<ICatalogoRepository, CatalogoRepository>();
         services.AddScoped<IEstanteRepository, EstanteRepository>();
         services.AddScoped<IEngajamentoLoggerRepository, EngajamentoLoggerRepository>();
+        services.AddScoped<IRecomendacaoRepository, RecomendacaoRepository>();
         services.AddScoped<IPostRepository, PostRepository>();
         services.AddScoped<IDiarioRepository, DiarioRepository>();
         services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
@@ -75,6 +76,7 @@ public static class InjecaoDependencia
         services.AddScoped<AlgoritmoCuradoriaCatalogo, AlgoritmoTendenciaGenero>();
         services.AddScoped<AlgoritmoCuradoriaCatalogo, AlgoritmoCustoBeneficio>();
         services.AddScoped<IAlgoritmoCuradoriaFactory, AlgoritmoCuradoriaFactory>();
+        services.AddScoped<IRecomendacaoService, RecomendacaoService>();
 
         services.AddScoped<RegraEstanteCatalogo, RegraEstanteFavoritos>();
         services.AddScoped<RegraEstanteCatalogo, RegraEstantePretendeJogar>();

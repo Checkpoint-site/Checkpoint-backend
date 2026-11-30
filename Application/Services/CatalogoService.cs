@@ -21,7 +21,8 @@ public class CatalogoService(
     ICatalogoCacheService cacheService,
     IBuscaCatalogoStrategyFactory buscaStrategyFactory,
     IAlgoritmoCuradoriaFactory algoritmoCuradoriaFactory,
-    IPostRepository? postRepository = null
+    IPostRepository? postRepository = null,
+    IRecomendacaoRepository? recomendacaoRepository = null
 ) : ICatalogoService
 {
     private const int MinimoCandidatosLocais = 5;
@@ -188,12 +189,7 @@ public class CatalogoService(
             ofertasMescladas[kv.Key] = kv.Value;
         }
 
-        var contexto = new ContextoCuradoria
-        {
-            JogoLoggersPorJogo = contextoBase.JogoLoggersPorJogo,
-            GeneroLoggers = contextoBase.GeneroLoggers,
-            OfertasPorSteamAppId = ofertasMescladas
-        };
+        var contexto = contextoBase.ComOfertas(ofertasMescladas);
 
         return new DestaquesCatalogoResponseDto
         {
@@ -317,7 +313,8 @@ public class CatalogoService(
                     u.QuantidadeSeguidores,
                     u.PresencaComentario,
                     u.PresencaFavoritos,
-                    u.PossuiFotoPerfil);
+                    u.PossuiFotoPerfil,
+                    u.UltimaAtividade);
 
                 return new UsuarioPopularResponseDto
                 {
@@ -407,12 +404,7 @@ public class CatalogoService(
             ofertasMescladas[kv.Key] = kv.Value;
         }
 
-        var contexto = new ContextoCuradoria
-        {
-            JogoLoggersPorJogo = contextoBase.JogoLoggersPorJogo,
-            GeneroLoggers = contextoBase.GeneroLoggers,
-            OfertasPorSteamAppId = ofertasMescladas
-        };
+        var contexto = contextoBase.ComOfertas(ofertasMescladas);
 
         var selecionados = ProvedorFallbackSteam
             .OrdenarComRelevanciaEAleatoriedade(candidatos, algoritmoEscolhido, contexto)
@@ -542,12 +534,33 @@ public class CatalogoService(
             }
         }
 
+        var sinaisRecentes = await CarregarSinaisRecentesAsync(cancellationToken);
+
         return new ContextoCuradoria
         {
             JogoLoggersPorJogo = jogoLoggers,
             GeneroLoggers = generoLoggers.ToDictionary(g => g.Genero),
-            OfertasPorSteamAppId = ofertas
+            OfertasPorSteamAppId = ofertas,
+            CalorRecentePorJogo = sinaisRecentes.PorJogo,
+            CalorRecentePorGenero = sinaisRecentes.ObterPorGenero()
         };
+    }
+
+    private async Task<CalorEngajamentoUtil.SinaisRecentes> CarregarSinaisRecentesAsync(CancellationToken cancellationToken)
+    {
+        if (recomendacaoRepository is null)
+        {
+            return new CalorEngajamentoUtil.SinaisRecentes();
+        }
+
+        try
+        {
+            return await CalorEngajamentoUtil.CarregarAsync(recomendacaoRepository, catalogoRepository, cacheService, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new CalorEngajamentoUtil.SinaisRecentes();
+        }
     }
 
     private static IReadOnlyList<ItemVitrineResponseDto> OrdenarVitrine(
@@ -587,51 +600,92 @@ public class CatalogoService(
             .ToList();
     }
 
+    /// <summary>
+    /// Jogos relacionados por conteúdo: similaridade de Jaccard entre gêneros, mesma desenvolvedora/publicadora,
+    /// proximidade de lançamento e qualidade (média bayesiana + crítica). Considera até 150 jogos do catálogo.
+    /// </summary>
     private async Task<IReadOnlyList<JogoResumoResponseDto>> ObterJogosRelacionadosInternoAsync(
         JogoCatalogoRespostDto jogoBase,
         CancellationToken cancellationToken)
     {
-        var candidatos = await catalogoRepository.ListarCatalogoLocalAsync(40, cancellationToken);
-        var outros = candidatos.Where(j => j.IdJogo != jogoBase.IdJogo).ToList();
+        var candidatos = await catalogoRepository.ListarCatalogoLocalAsync(150, cancellationToken);
+        var outros = candidatos.Where(j => j.IdJogo != jogoBase.IdJogo && j.SteamAppId != jogoBase.SteamAppId).ToList();
         if (outros.Count == 0)
         {
             return [];
         }
 
-        var setGenerosBase = jogoBase.Generos.ToHashSet();
+        var loggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(outros.Select(j => j.IdJogo), cancellationToken);
+        var contexto = new ContextoCuradoria { JogoLoggersPorJogo = loggers };
+
         var selecionados = outros
-            .Select(j => new
-            {
-                Jogo = j,
-                Afinidade = setGenerosBase.Count > 0
-                    ? j.Generos.Count(g => setGenerosBase.Contains(g))
-                    : 1
-            })
-            .Where(x => x.Afinidade > 0 || setGenerosBase.Count == 0)
-            .OrderByDescending(x => x.Afinidade)
-            .ThenByDescending(x => x.Jogo.MediaFogueiras)
-            .ThenByDescending(x => x.Jogo.TotalAvaliacoes)
+            .Select(j => (Jogo: j, Pontuacao: CalcularSimilaridadeConteudo(jogoBase, j, contexto)))
+            .Where(x => x.Pontuacao > 0)
+            .OrderByDescending(x => x.Pontuacao)
             .ThenBy(x => x.Jogo.Nome)
             .Take(6)
-            .Select(x => x.Jogo)
             .ToList();
 
         if (selecionados.Count == 0)
         {
-            selecionados = outros.Take(6).ToList();
+            selecionados = outros.Take(6).Select(j => (Jogo: j, Pontuacao: 0.0)).ToList();
         }
 
-        var loggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(selecionados.Select(j => j.IdJogo), cancellationToken);
-
         return selecionados
-            .Select(j =>
+            .Select(x =>
             {
-                loggers.TryGetValue(j.IdJogo, out var logger);
-                var score = ContextoCuradoria.CalcularForcaJogoLogger(logger);
+                loggers.TryGetValue(x.Jogo.IdJogo, out var logger);
                 var media = ContextoCuradoria.CalcularMediaFogueiras(logger);
-                var total = logger is { TotalAvaliacoes: > 0 } ? (int)logger.TotalAvaliacoes : j.TotalAvaliacoes;
-                return CatalogoMapper.ToResumoResponse(j, score, media, oferta: null, totalAvaliacoesOverride: total);
+                var total = logger is { TotalAvaliacoes: > 0 } ? (int)logger.TotalAvaliacoes : x.Jogo.TotalAvaliacoes;
+                return CatalogoMapper.ToResumoResponse(x.Jogo, x.Pontuacao * 100.0, media, oferta: null, totalAvaliacoesOverride: total);
             })
             .ToList();
+    }
+
+    internal static double CalcularSimilaridadeConteudo(
+        JogoCatalogoRespostDto jogoBase,
+        JogoCatalogoRespostDto candidato,
+        ContextoCuradoria contexto)
+    {
+        var generosBase = jogoBase.Generos.ToHashSet();
+        var generosCandidato = candidato.Generos.ToHashSet();
+        var uniao = generosBase.Union(generosCandidato).Count();
+        var jaccard = uniao > 0 ? (double)generosBase.Intersect(generosCandidato).Count() / uniao : 0.0;
+
+        var mesmaDesenvolvedora = MesmoEstudio(jogoBase.Desenvolvedora, candidato.Desenvolvedora);
+        var mesmaPublicadora = MesmoEstudio(jogoBase.Publicadora, candidato.Publicadora);
+
+        if (jaccard == 0 && !mesmaDesenvolvedora)
+        {
+            return 0.0;
+        }
+
+        var proximidadeLancamento = jogoBase.AnoLancamento is { } anoBase && candidato.AnoLancamento is { } anoCandidato
+            ? Math.Max(0.0, 1.0 - (Math.Abs(anoBase - anoCandidato) / 10.0))
+            : 0.0;
+
+        var qualidade = (contexto.CalcularMediaBayesianaJogo(candidato.IdJogo) / 5.0 * 0.6)
+                      + ((candidato.NotaMetacritic ?? 70) / 100.0 * 0.4);
+
+        return (jaccard * 0.50)
+             + (mesmaDesenvolvedora ? 0.20 : 0.0)
+             + (mesmaPublicadora ? 0.05 : 0.0)
+             + (proximidadeLancamento * 0.05)
+             + (qualidade * 0.20);
+    }
+
+    private static bool MesmoEstudio(string? a, string? b)
+    {
+        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b))
+        {
+            return false;
+        }
+
+        if (string.Equals(a, "Steam", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 }
