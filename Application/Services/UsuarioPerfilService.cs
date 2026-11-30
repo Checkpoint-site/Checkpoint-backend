@@ -296,6 +296,7 @@ public class UsuarioPerfilService(
             FotoPerfil = basePerfil.FotoPerfil,
             BiografiaGamer = basePerfil.BiografiaGamer ?? string.Empty,
             SeguindoAtualmente = basePerfil.SeguindoAtualmente,
+            TipoPerfil = basePerfil.TipoPerfil.ToString(),
             QuantidadeSeguidores = seguidoresMapeados.Count,
             QuantidadeSeguindo = seguindoMapeados.Count,
             Seguidores = seguidoresMapeados,

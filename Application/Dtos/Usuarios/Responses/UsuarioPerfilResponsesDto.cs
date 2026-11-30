@@ -59,6 +59,7 @@ public record PerfilPublicoUsuarioResponseDto
     public string? FotoPerfil { get; init; }
     public string BiografiaGamer { get; init; } = string.Empty;
     public bool SeguindoAtualmente { get; init; }
+    public string TipoPerfil { get; init; } = "Regular";
     public int QuantidadeSeguidores { get; init; }
     public int QuantidadeSeguindo { get; init; }
     public required IReadOnlyList<UsuarioResumoConexaoResponseDto> Seguidores { get; init; }
