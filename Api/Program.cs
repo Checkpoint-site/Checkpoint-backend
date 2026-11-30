@@ -1,6 +1,7 @@
 using Api.Comandos;
 using Api.Endpoints.Cadastro;
 using Api.Endpoints.Catalogo;
+using Api.Endpoints.Conta;
 using Api.Endpoints.Diario;
 using Api.Endpoints.Estantes;
 using Api.Endpoints.Login;
@@ -71,5 +72,6 @@ api.MapDiarioEndpoint();
 api.MapVitrineEndpoint();
 api.MapUsuarioEndpoint();
 api.MapPesquisaEndpoint();
+api.MapContaEndpoint();
 
 app.Run();

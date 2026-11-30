@@ -32,6 +32,9 @@ public static class InjecaoDependencia
 
         services.AddScoped<ICadastroService, CadastroService>();
 
+        services.AddScoped<IContaRepository, ContaRepository>();
+        services.AddScoped<IContaService, ContaService>();
+
         services.AddScoped<ISolicitacaoModeradorRepository, SolicitacaoModeradorRepository>();
         services.AddScoped<ISolicitacaoModeradorService, SolicitacaoModeradorService>();
 

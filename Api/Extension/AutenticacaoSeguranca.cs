@@ -1,4 +1,5 @@
 using System.Text;
+using Domain.Interfaces.Repository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -42,6 +43,7 @@ public static class AutenticacaoSeguranca
 
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = ValidarContaAtivaAsync,
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
@@ -53,6 +55,7 @@ public static class AutenticacaoSeguranca
                         {
                             SecurityTokenExpiredException => "O token expirou.",
                             SecurityTokenInvalidSignatureException => "Assinatura do token inválida.",
+                            ContaInativaException => ContaInativaException.Mensagem,
                             not null => "Falha na autenticação do token.",
                             null => "Token de autenticação não fornecido."
                         };
@@ -96,5 +99,32 @@ public static class AutenticacaoSeguranca
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Rejeita tokens de contas excluídas (ou inexistentes): um JWT emitido antes da
+    /// exclusão deixa de dar acesso a qualquer endpoint autenticado.
+    /// </summary>
+    public static async Task ValidarContaAtivaAsync(TokenValidatedContext context)
+    {
+        var valorSub = context.Principal?.FindFirst("sub")?.Value;
+        if (!int.TryParse(valorSub, out var idUsuario) || idUsuario <= 0)
+        {
+            context.Fail(new ContaInativaException());
+            return;
+        }
+
+        var repository = context.HttpContext.RequestServices.GetRequiredService<IContaRepository>();
+        var contaAtiva = await repository.ContaAtivaAsync(idUsuario, context.HttpContext.RequestAborted);
+
+        if (!contaAtiva)
+        {
+            context.Fail(new ContaInativaException());
+        }
+    }
+
+    public sealed class ContaInativaException() : Exception(Mensagem)
+    {
+        public const string Mensagem = "Esta conta foi excluída ou não existe mais.";
     }
 }
