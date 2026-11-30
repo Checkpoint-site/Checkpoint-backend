@@ -3,6 +3,7 @@ namespace Domain.Dtos.Catalogo;
 public record UsuarioPopularComunidadeDto
 {
     public required int IdUsuario { get; init; }
+    public string CodigoPublico { get; init; } = string.Empty;
     public required string NomeUsuario { get; init; }
     public ulong PresencaPost { get; init; }
     public ulong PresencaComentario { get; init; }

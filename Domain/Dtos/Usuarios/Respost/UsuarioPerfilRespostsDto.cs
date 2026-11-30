@@ -13,6 +13,7 @@ public record FotoBinariaUsuarioRespostDto
 public record UsuarioConexaoRespostDto
 {
     public required int IdUsuario { get; init; }
+    public string CodigoPublico { get; init; } = string.Empty;
     public required string Nome { get; init; }
     public string? FotoPerfil { get; init; }
 }
@@ -20,6 +21,7 @@ public record UsuarioConexaoRespostDto
 public record PerfilProprioRespostDto
 {
     public required int IdUsuario { get; init; }
+    public string CodigoPublico { get; init; } = string.Empty;
     public required string Nome { get; init; }
     public required string Email { get; init; }
     public TipoPerfilUsuario TipoPerfil { get; init; }
@@ -32,6 +34,7 @@ public record PerfilProprioRespostDto
 public record PerfilPublicoBaseRespostDto
 {
     public required int IdUsuario { get; init; }
+    public string CodigoPublico { get; init; } = string.Empty;
     public required string Nome { get; init; }
     public string? FotoPerfil { get; init; }
     public string? BiografiaGamer { get; init; }

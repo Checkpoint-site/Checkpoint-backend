@@ -5,6 +5,7 @@ namespace Application.Dtos.Catalogo.Responses;
 public record UsuarioPopularResponseDto
 {
     public required int IdUsuario { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public required string NomeUsuario { get; init; }
     public double PontuacaoPopularidade { get; init; }
     public ulong PresencaPost { get; init; }

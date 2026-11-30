@@ -292,6 +292,7 @@ public class UsuarioPerfilService(
             Id = idAlvo,
             Nome = basePerfil.Nome,
             Handle = FormatadorComunidadeUtil.GerarHandle(basePerfil.Nome),
+            Codigo = basePerfil.CodigoPublico,
             FotoPerfil = basePerfil.FotoPerfil,
             BiografiaGamer = basePerfil.BiografiaGamer ?? string.Empty,
             SeguindoAtualmente = basePerfil.SeguindoAtualmente,
@@ -373,6 +374,7 @@ public class UsuarioPerfilService(
         Id = dto.IdUsuario,
         Nome = dto.Nome,
         Handle = FormatadorComunidadeUtil.GerarHandle(dto.Nome),
+        Codigo = dto.CodigoPublico,
         Email = dto.Email,
         FotoPerfil = dto.FotoPerfil,
         BiografiaGamer = dto.BiografiaGamer ?? string.Empty,
@@ -386,6 +388,7 @@ public class UsuarioPerfilService(
         Id = dto.IdUsuario,
         Nome = dto.Nome,
         Handle = FormatadorComunidadeUtil.GerarHandle(dto.Nome),
+        Codigo = dto.CodigoPublico,
         FotoPerfil = dto.FotoPerfil
     };
 }

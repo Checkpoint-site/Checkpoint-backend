@@ -1,10 +1,9 @@
-using System.Globalization;
-using System.Text;
 using Domain.Dtos.Usuarios.Commands;
 using Domain.Dtos.Usuarios.Respost;
 using Domain.Exceptions.Common;
 using Domain.Interfaces.Repository;
 using Domain.Model;
+using Domain.ValueObject;
 using Microsoft.EntityFrameworkCore;
 using Persistence.Context;
 
@@ -34,6 +33,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
         return new PerfilProprioRespostDto
         {
             IdUsuario = usuario.Id,
+            CodigoPublico = usuario.CodigoPublico,
             Nome = usuario.Nome,
             Email = usuario.Email,
             TipoPerfil = usuario.TipoPerfil,
@@ -65,6 +65,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
         return new PerfilProprioRespostDto
         {
             IdUsuario = usuario.Id,
+            CodigoPublico = usuario.CodigoPublico,
             Nome = usuario.Nome,
             Email = usuario.Email,
             TipoPerfil = usuario.TipoPerfil,
@@ -189,6 +190,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
             select new UsuarioConexaoRespostDto
             {
                 IdUsuario = seguidor.Id,
+                CodigoPublico = seguidor.CodigoPublico,
                 Nome = seguidor.Nome,
                 FotoPerfil = seguidor.FotoPerfil
             })
@@ -207,6 +209,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
             select new UsuarioConexaoRespostDto
             {
                 IdUsuario = seguido.Id,
+                CodigoPublico = seguido.CodigoPublico,
                 Nome = seguido.Nome,
                 FotoPerfil = seguido.FotoPerfil
             })
@@ -305,38 +308,15 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
         int? idUsuarioVisitante = null,
         CancellationToken cancellationToken = default)
     {
-        var limpo = (identificador ?? string.Empty).Trim().TrimStart('@');
-        if (string.IsNullOrWhiteSpace(limpo))
+        var codigo = (identificador ?? string.Empty).Trim();
+        if (!CodigoPublicoUsuario.EhValido(codigo))
         {
             return null;
         }
 
-        Usuario? usuario = null;
-
-        if (int.TryParse(limpo, out var idNumerico) && idNumerico > 0)
-        {
-            usuario = await context.Usuarios
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Id == idNumerico && !u.ContaDeletada, cancellationToken);
-        }
-
-        if (usuario is null)
-        {
-            var candidatos = await context.Usuarios
-                .AsNoTracking()
-                .Where(u => !u.ContaDeletada)
-                .ToListAsync(cancellationToken);
-
-            var slugComUnderline = GerarSlugHandle(limpo, incluirUnderline: true);
-            var slugCompacto = GerarSlugHandle(limpo, incluirUnderline: false);
-
-            usuario = candidatos.FirstOrDefault(u =>
-                string.Equals(u.Nome.Trim(), limpo, StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(slugComUnderline) &&
-                 string.Equals(GerarSlugHandle(u.Nome, incluirUnderline: true), slugComUnderline, StringComparison.Ordinal)) ||
-                (!string.IsNullOrEmpty(slugCompacto) &&
-                 string.Equals(GerarSlugHandle(u.Nome, incluirUnderline: false), slugCompacto, StringComparison.Ordinal)));
-        }
+        var usuario = await context.Usuarios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.CodigoPublico == codigo && !u.ContaDeletada, cancellationToken);
 
         if (usuario is null)
         {
@@ -353,6 +333,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
         return new PerfilPublicoBaseRespostDto
         {
             IdUsuario = usuario.Id,
+            CodigoPublico = usuario.CodigoPublico,
             Nome = usuario.Nome,
             FotoPerfil = usuario.FotoPerfil,
             BiografiaGamer = usuario.BiografiaGamer,
@@ -455,40 +436,5 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
 
         await context.SaveChangesAsync(cancellationToken);
         return totalSeguidores;
-    }
-
-    private static string GerarSlugHandle(string? texto, bool incluirUnderline)
-    {
-        if (string.IsNullOrWhiteSpace(texto))
-        {
-            return string.Empty;
-        }
-
-        var normalizado = texto.Trim().TrimStart('@').Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder();
-
-        foreach (var ch in normalizado)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-
-            if (char.IsLetterOrDigit(ch))
-            {
-                sb.Append(char.ToLowerInvariant(ch));
-            }
-            else if (incluirUnderline && ch is ' ' or '_' or '-')
-            {
-                if (sb.Length > 0 && sb[^1] != '_')
-                {
-                    sb.Append('_');
-                }
-            }
-        }
-
-        var resultado = sb.ToString().Trim('_');
-        var limite = incluirUnderline ? 18 : 32;
-        return resultado.Length > limite ? resultado[..limite] : resultado;
     }
 }

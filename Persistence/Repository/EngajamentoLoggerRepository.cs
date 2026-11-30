@@ -217,6 +217,7 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
             {
                 Logger = logger,
                 usuario.Nome,
+                usuario.CodigoPublico,
                 SeguidoresUsuario = usuario.QuantidadeSeguidores,
                 PossuiFotoPerfil = usuario.FotoPerfil != null && usuario.FotoPerfil != string.Empty
             })
@@ -240,6 +241,7 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
                 {
                     x.Logger,
                     x.Nome,
+                    x.CodigoPublico,
                     QuantidadeSeguidores = seguidores,
                     x.PossuiFotoPerfil,
                     Pontuacao = pontuacao
@@ -291,6 +293,7 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
             {
                 IdUsuario = u.Logger.IdUsuario,
                 NomeUsuario = u.Nome,
+                CodigoPublico = u.CodigoPublico,
                 PresencaPost = u.Logger.PresencaPost,
                 PresencaComentario = u.Logger.PresencaComentario,
                 PresencaFavoritos = u.Logger.PresencaFavoritos,

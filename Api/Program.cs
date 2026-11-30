@@ -1,3 +1,4 @@
+using Api.Comandos;
 using Api.Endpoints.Cadastro;
 using Api.Endpoints.Catalogo;
 using Api.Endpoints.Diario;
@@ -5,6 +6,7 @@ using Api.Endpoints.Estantes;
 using Api.Endpoints.Login;
 using Api.Endpoints.Moderacao;
 using Api.Endpoints.Notificacoes;
+using Api.Endpoints.Pesquisa;
 using Api.Endpoints.Posts;
 using Api.Endpoints.Usuarios;
 using Api.Endpoints.Vitrine;
@@ -24,7 +26,19 @@ builder.Services.AddEndpointsApiExplorer()
                 .AddInjecaoDependencia()
                 .AddAutenticacaoSeguranca(builder.Configuration);
 
+if (LimpezaCatalogoComando.FoiSolicitado(args))
+{
+    // Filtro sem categoria registrado depois do appsettings: prevalece sobre o "Default" de lá.
+    builder.Logging.AddFilter(level => level >= LogLevel.Warning);
+}
+
 var app = builder.Build();
+
+if (LimpezaCatalogoComando.FoiSolicitado(args))
+{
+    Environment.ExitCode = await LimpezaCatalogoComando.ExecutarAsync(app.Services, args);
+    return;
+}
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
@@ -56,5 +70,6 @@ api.MapPostEndpoint();
 api.MapDiarioEndpoint();
 api.MapVitrineEndpoint();
 api.MapUsuarioEndpoint();
+api.MapPesquisaEndpoint();
 
 app.Run();

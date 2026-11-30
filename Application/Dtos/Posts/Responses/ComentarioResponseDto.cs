@@ -7,6 +7,7 @@ public record ComentarioResponseDto
     public required int IdUsuario { get; init; }
     public required string AutorNome { get; init; }
     public required string AutorHandle { get; init; }
+    public string AutorCodigo { get; init; } = string.Empty;
     public required string AutorIniciais { get; init; }
     public string? AutorFotoPerfil { get; init; }
     public required string Texto { get; init; }

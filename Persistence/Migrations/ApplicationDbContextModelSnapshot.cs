@@ -533,6 +533,12 @@ namespace Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("CodigoPublico")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(12)");
+
                     b.Property<bool>("ContaDeletada")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -572,6 +578,9 @@ namespace Persistence.Migrations
                         .HasDefaultValue("Regular");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CodigoPublico")
+                        .IsUnique();
 
                     b.HasIndex("Email")
                         .IsUnique();
@@ -799,6 +808,15 @@ namespace Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domain.Model.FotoPerfilUsuario", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Model.FotoPerfilUsuario", "IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Model.Notificacao", b =>
                 {
                     b.HasOne("Domain.Model.Usuario", "UsuarioDestino")
@@ -815,15 +833,6 @@ namespace Persistence.Migrations
                     b.Navigation("UsuarioDestino");
 
                     b.Navigation("UsuarioOrigem");
-                });
-
-            modelBuilder.Entity("Domain.Model.FotoPerfilUsuario", b =>
-                {
-                    b.HasOne("Domain.Model.Usuario", null)
-                        .WithOne()
-                        .HasForeignKey("Domain.Model.FotoPerfilUsuario", "IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Model.Post", b =>

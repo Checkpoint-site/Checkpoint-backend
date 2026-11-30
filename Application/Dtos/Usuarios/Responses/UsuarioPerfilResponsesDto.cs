@@ -8,6 +8,7 @@ public record UsuarioResumoConexaoResponseDto
     public required int Id { get; init; }
     public required string Nome { get; init; }
     public required string Handle { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string? FotoPerfil { get; init; }
 }
 
@@ -16,6 +17,7 @@ public record MeuPerfilResponseDto
     public required int Id { get; init; }
     public required string Nome { get; init; }
     public required string Handle { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public required string Email { get; init; }
     public string? FotoPerfil { get; init; }
     public string BiografiaGamer { get; init; } = string.Empty;
@@ -53,6 +55,7 @@ public record PerfilPublicoUsuarioResponseDto
     public required int Id { get; init; }
     public required string Nome { get; init; }
     public required string Handle { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string? FotoPerfil { get; init; }
     public string BiografiaGamer { get; init; } = string.Empty;
     public bool SeguindoAtualmente { get; init; }
