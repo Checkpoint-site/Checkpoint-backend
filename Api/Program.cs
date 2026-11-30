@@ -2,6 +2,7 @@ using Api.Comandos;
 using Api.Endpoints.Cadastro;
 using Api.Endpoints.Catalogo;
 using Api.Endpoints.Conta;
+using Api.Endpoints.Denuncias;
 using Api.Endpoints.Diario;
 using Api.Endpoints.Estantes;
 using Api.Endpoints.Login;
@@ -70,6 +71,7 @@ var api = app.MapGroup("/api/v1")
 api.MapLoginEndpoint();
 api.MapCadastroEndpoint();
 api.MapModeracaoEndpoint();
+api.MapDenunciaEndpoint();
 api.MapNotificacaoEndpoint();
 api.MapCatalogoEndpoint();
 api.MapEstanteEndpoint();

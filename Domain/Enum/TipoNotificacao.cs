@@ -18,5 +18,7 @@ public enum TipoNotificacao
     ComentarioRemovidoPorModeracao = 14,
     SpoilerAlteradoNoComentario = 15,
     ContaSuspensa = 16,
-    SuspensaoRemovida = 17
+    SuspensaoRemovida = 17,
+    NovaDenuncia = 18,
+    DenunciaAnalisada = 19
 }
