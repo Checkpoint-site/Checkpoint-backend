@@ -173,6 +173,78 @@ namespace Persistence.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("Domain.Model.Denuncia", b =>
+                {
+                    b.Property<int>("IdDenuncia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdDenuncia"));
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DataResolucao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("IdAvaliador")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdComentario")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdPost")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("IdUsuarioAlvo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IdUsuarioDenunciante")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ObservacaoResolucao")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Pendente");
+
+                    b.Property<string>("TipoAlvo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("IdDenuncia");
+
+                    b.HasIndex("IdAvaliador");
+
+                    b.HasIndex("IdComentario");
+
+                    b.HasIndex("IdPost");
+
+                    b.HasIndex("IdUsuarioAlvo");
+
+                    b.HasIndex("Status", "DataCriacao");
+
+                    b.HasIndex("IdUsuarioDenunciante", "TipoAlvo", "Status");
+
+                    b.ToTable("Denuncias", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Model.EmailBanido", b =>
                 {
                     b.Property<int>("Id")
@@ -909,6 +981,45 @@ namespace Persistence.Migrations
                         .HasForeignKey("IdUsuario")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Model.Denuncia", b =>
+                {
+                    b.HasOne("Domain.Model.Usuario", "Avaliador")
+                        .WithMany()
+                        .HasForeignKey("IdAvaliador")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Model.Comentario", "Comentario")
+                        .WithMany()
+                        .HasForeignKey("IdComentario")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Model.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("IdPost")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Model.Usuario", "UsuarioAlvo")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioAlvo")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Model.Usuario", "UsuarioDenunciante")
+                        .WithMany()
+                        .HasForeignKey("IdUsuarioDenunciante")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Avaliador");
+
+                    b.Navigation("Comentario");
+
+                    b.Navigation("Post");
+
+                    b.Navigation("UsuarioAlvo");
+
+                    b.Navigation("UsuarioDenunciante");
                 });
 
             modelBuilder.Entity("Domain.Model.EmailBanido", b =>

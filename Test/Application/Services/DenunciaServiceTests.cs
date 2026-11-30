@@ -439,4 +439,75 @@ public class DenunciaServiceTests
         Assert.Contains(modRepo.NotificacoesRegistradas, n =>
             n.IdUsuarioDestino == 10 && n.Tipo == TipoNotificacao.DenunciaAnalisada);
     }
+
+    [Fact]
+    public async Task ResolverAsync_ComRemoverConteudo_NaoDuplicaNotificacaoDosAdmins()
+    {
+        var (service, _, modRepo, _, _) = CriarCenario();
+
+        var criada = await service.CriarAsync(10, new CriarDenunciaRequestDto
+        {
+            TipoAlvo = "Post",
+            IdAlvo = 42,
+            Categoria = "OfensivoOuAssedio",
+            Descricao = "Review com linguagem muito ofensiva contra jogadores."
+        });
+
+        await service.ResolverAsync(criada.IdDenuncia, 2, new ResolverDenunciaRequestDto
+        {
+            Acao = "RemoverConteudo"
+        });
+
+        // O ModeracaoService já avisa os admins sobre a remoção
+        Assert.DoesNotContain(modRepo.NotificacoesRegistradas, n =>
+            n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada);
+    }
+
+    [Fact]
+    public async Task ResolverAsync_ApenasResolver_NotificaAdmins()
+    {
+        var (service, _, modRepo, _, _) = CriarCenario();
+
+        var criada = await service.CriarAsync(10, new CriarDenunciaRequestDto
+        {
+            TipoAlvo = "Usuario",
+            IdAlvo = 20,
+            Categoria = "Spam",
+            Descricao = "Perfil divulgando links suspeitos em todo lugar."
+        });
+
+        await service.ResolverAsync(criada.IdDenuncia, 2, new ResolverDenunciaRequestDto
+        {
+            Acao = "ApenasResolver"
+        });
+
+        Assert.Contains(modRepo.NotificacoesRegistradas, n =>
+            n.IdUsuarioDestino == 1 && n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada);
+    }
+
+    [Fact]
+    public async Task ResolverAsync_ComMarcarSpoilerEmReviewJaRemovida_NaoAlteraSpoilerEConclui()
+    {
+        var (service, denunciaRepo, modRepo, _, modService) = CriarCenario();
+
+        var criada = await service.CriarAsync(10, new CriarDenunciaRequestDto
+        {
+            TipoAlvo = "Post",
+            IdAlvo = 42,
+            Categoria = "SpoilerSemAviso",
+            Descricao = "Review revela o final do jogo sem nenhum aviso."
+        });
+
+        var post = modRepo.Posts[42];
+        post.PostDeletado = true;
+        denunciaRepo.Armazenadas.Single(d => d.IdDenuncia == criada.IdDenuncia).Post = post;
+
+        var resolvida = await service.ResolverAsync(criada.IdDenuncia, 2, new ResolverDenunciaRequestDto
+        {
+            Acao = "MarcarSpoiler"
+        });
+
+        Assert.Equal("Resolvida", resolvida.Status);
+        Assert.Empty(modService.SpoilersPostAlterados);
+    }
 }

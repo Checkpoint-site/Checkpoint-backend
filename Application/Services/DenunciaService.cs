@@ -233,56 +233,49 @@ public class DenunciaService(
             ? observacao
             : $"Conteúdo moderado após análise da denúncia #{denuncia.IdDenuncia} ({RotuloCategoria(denuncia.Categoria)}).";
 
+        // Quando o ModeracaoService age sobre o conteúdo, ele já registra a ação no histórico e
+        // notifica os admins; a resolução da denúncia não repete esse aviso para não duplicar.
+        var conteudoModerado = false;
+
         if (acao == AcaoResolucaoDenuncia.RemoverConteudo)
         {
             if (denuncia.TipoAlvo == TipoAlvoDenuncia.Post && denuncia.IdPost.HasValue)
             {
-                try
-                {
-                    await moderacaoService.RemoverPostAsync(
-                        denuncia.IdPost.Value,
-                        idAvaliador,
-                        new MotivoModeracaoRequestDto { Motivo = motivoAcao },
-                        cancellationToken);
-                }
-                catch (NotFoundException)
-                {
-                    // Review já havia sido removida anteriormente; segue concluindo a denúncia
-                }
+                conteudoModerado = await TentarModerarAsync(() => moderacaoService.RemoverPostAsync(
+                    denuncia.IdPost.Value,
+                    idAvaliador,
+                    new MotivoModeracaoRequestDto { Motivo = motivoAcao },
+                    cancellationToken));
             }
             else if (denuncia.TipoAlvo == TipoAlvoDenuncia.Comentario && denuncia.IdComentario.HasValue)
             {
-                try
-                {
-                    await moderacaoService.RemoverComentarioAsync(
-                        denuncia.IdComentario.Value,
-                        idAvaliador,
-                        new MotivoModeracaoRequestDto { Motivo = motivoAcao },
-                        cancellationToken);
-                }
-                catch (NotFoundException)
-                {
-                    // Comentário já havia sido removido anteriormente; segue concluindo a denúncia
-                }
+                conteudoModerado = await TentarModerarAsync(() => moderacaoService.RemoverComentarioAsync(
+                    denuncia.IdComentario.Value,
+                    idAvaliador,
+                    new MotivoModeracaoRequestDto { Motivo = motivoAcao },
+                    cancellationToken));
             }
         }
         else if (acao == AcaoResolucaoDenuncia.MarcarSpoiler)
         {
-            if (denuncia.TipoAlvo == TipoAlvoDenuncia.Post && denuncia.IdPost.HasValue)
+            // Conteúdo já removido não precisa de marcação de spoiler (nem de aviso ao autor)
+            if (denuncia.TipoAlvo == TipoAlvoDenuncia.Post && denuncia.IdPost.HasValue
+                && denuncia.Post?.PostDeletado != true)
             {
-                await moderacaoService.AlterarSpoilerPostAsync(
+                conteudoModerado = await TentarModerarAsync(() => moderacaoService.AlterarSpoilerPostAsync(
                     denuncia.IdPost.Value,
                     idAvaliador,
                     new AlterarSpoilerPostRequestDto { TemSpoiler = true },
-                    cancellationToken);
+                    cancellationToken));
             }
-            else if (denuncia.TipoAlvo == TipoAlvoDenuncia.Comentario && denuncia.IdComentario.HasValue)
+            else if (denuncia.TipoAlvo == TipoAlvoDenuncia.Comentario && denuncia.IdComentario.HasValue
+                && denuncia.Comentario?.ComentarioDeletado != true)
             {
-                await moderacaoService.AlterarSpoilerComentarioAsync(
+                conteudoModerado = await TentarModerarAsync(() => moderacaoService.AlterarSpoilerComentarioAsync(
                     denuncia.IdComentario.Value,
                     idAvaliador,
                     new AlterarSpoilerComentarioRequestDto { TemSpoiler = true },
-                    cancellationToken);
+                    cancellationToken));
             }
         }
 
@@ -307,6 +300,7 @@ public class DenunciaService(
             $"resolveu a denúncia #{denuncia.IdDenuncia} ({textoAcao})",
             observacao,
             "Sua denúncia foi analisada pela equipe de moderação e as medidas cabíveis foram tomadas.",
+            notificarAdmins: !conteudoModerado,
             cancellationToken);
 
         var atualizada = await denunciaRepository.ObterDetalhePorIdAsync(denuncia.IdDenuncia, cancellationToken);
@@ -337,6 +331,7 @@ public class DenunciaService(
             $"descartou a denúncia #{denuncia.IdDenuncia} como improcedente",
             observacao,
             "Sua denúncia foi analisada pela equipe de moderação e encerrada sem necessidade de penalidade.",
+            notificarAdmins: true,
             cancellationToken);
 
         var atualizada = await denunciaRepository.ObterDetalhePorIdAsync(denuncia.IdDenuncia, cancellationToken);
@@ -350,6 +345,7 @@ public class DenunciaService(
         string descricaoHistorico,
         string? observacao,
         string mensagemDenunciante,
+        bool notificarAdmins,
         CancellationToken cancellationToken)
     {
         var notificacoes = new List<CriarNotificacaoCommandDto>();
@@ -367,7 +363,9 @@ public class DenunciaService(
             });
         }
 
-        var admins = await moderacaoRepository.ListarIdsAdminsAtivosAsync(avaliador.Id, cancellationToken);
+        var admins = notificarAdmins
+            ? await moderacaoRepository.ListarIdsAdminsAtivosAsync(avaliador.Id, cancellationToken)
+            : [];
         foreach (var idAdmin in admins)
         {
             if (idAdmin == denuncia.IdUsuarioDenunciante) continue;
@@ -397,6 +395,23 @@ public class DenunciaService(
         };
 
         await moderacaoRepository.RegistrarAsync(acao, notificacoes, cancellationToken);
+    }
+
+    /// <summary>
+    /// Executa a ação de moderação sobre o conteúdo denunciado. Retorna false quando o conteúdo
+    /// não existe mais, para que a denúncia ainda possa ser concluída.
+    /// </summary>
+    private static async Task<bool> TentarModerarAsync(Func<Task> acaoModeracao)
+    {
+        try
+        {
+            await acaoModeracao();
+            return true;
+        }
+        catch (NotFoundException)
+        {
+            return false;
+        }
     }
 
     private async Task<Usuario> ObterModeradorAtivoAsync(int idUsuario, CancellationToken cancellationToken)
