@@ -145,19 +145,46 @@ public class PostService(
         return PostMapper.ToPostResponse(postSalvo);
     }
 
+    /// <summary>
+    /// Exclusão feita pelo próprio autor. Moderadores removem reviews de outros pelo
+    /// ModeracaoService, que exige motivo e registra a ação.
+    /// </summary>
     public async Task ExcluirAsync(
         int idPost,
         int idUsuarioSolicitante,
-        string? roleSolicitante = null,
         CancellationToken cancellationToken = default)
+    {
+        await ExcluirESincronizarAsync(idPost, idUsuarioSolicitante, podeModerar: false, cancellationToken);
+    }
+
+    public async Task RemoverPorModeracaoAsync(int idPost, CancellationToken cancellationToken = default)
+    {
+        await ExcluirESincronizarAsync(idPost, idUsuarioSolicitante: 0, podeModerar: true, cancellationToken);
+    }
+
+    public async Task RemoverComentarioPorModeracaoAsync(int idComentario, CancellationToken cancellationToken = default)
+    {
+        var removido = await postRepository.RemoverComentarioAsync(idComentario, cancellationToken);
+        if (!removido)
+        {
+            throw new NotFoundException("Comentário não encontrado.");
+        }
+    }
+
+    private async Task ExcluirESincronizarAsync(
+        int idPost,
+        int idUsuarioSolicitante,
+        bool podeModerar,
+        CancellationToken cancellationToken)
     {
         var postExistente = await postRepository.ObterPorIdAsync(idPost, idUsuarioSolicitante, cancellationToken)
             ?? throw new NotFoundException("Review não encontrada.");
 
-        var podeModerar = string.Equals(roleSolicitante, "Moderador", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(roleSolicitante, "Admin", StringComparison.OrdinalIgnoreCase);
-
         await postRepository.ExcluirAsync(idPost, idUsuarioSolicitante, podeModerar, cancellationToken);
+
+        // A nota é criada junto com a review na tela de avaliação: apagar a review apaga a nota,
+        // e a média do jogo recalculada abaixo deixa de contá-la. O jogo continua no diário.
+        await diarioRepository.RemoverNotaAsync(postExistente.IdUsuario, postExistente.IdJogo, cancellationToken);
 
         var jogo = await catalogoRepository.ObterPorIdAsync(postExistente.IdJogo, cancellationToken);
         await loggerRepository.SincronizarAvaliacoesJogoEUsuarioAsync(

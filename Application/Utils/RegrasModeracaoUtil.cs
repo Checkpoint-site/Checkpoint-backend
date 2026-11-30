@@ -9,6 +9,65 @@ public static class RegrasModeracaoUtil
     public static bool UsuarioEstaSuspenso(Usuario usuario, DateTime? referenciaUtc = null) =>
         usuario.SuspensoAte.HasValue && usuario.SuspensoAte.Value > (referenciaUtc ?? DateTime.UtcNow);
 
+    public static bool EhModeradorOuAdmin(TipoPerfilUsuario perfil) =>
+        perfil is TipoPerfilUsuario.Moderador or TipoPerfilUsuario.Admin;
+
+    public static void GarantirModeradorAtivo(Usuario ator)
+    {
+        if (!EhModeradorOuAdmin(ator.TipoPerfil) || ator.ContaDeletada || UsuarioEstaSuspenso(ator))
+        {
+            throw new ForbiddenException("Apenas moderadores ou administradores ativos podem fazer isso.");
+        }
+    }
+
+    public static void GarantirAdminAtivo(Usuario ator)
+    {
+        if (ator.TipoPerfil != TipoPerfilUsuario.Admin || ator.ContaDeletada || UsuarioEstaSuspenso(ator))
+        {
+            throw new ForbiddenException("Apenas administradores ativos podem fazer isso.");
+        }
+    }
+
+    /// <summary>
+    /// Hierarquia: ninguém modera a si mesmo nem um administrador; moderador só modera jogadores
+    /// regulares; administrador modera jogadores regulares e moderadores.
+    /// </summary>
+    public static bool PodeModerarUsuario(Usuario ator, Usuario alvo) =>
+        ator.Id != alvo.Id
+        && alvo.TipoPerfil != TipoPerfilUsuario.Admin
+        && (ator.TipoPerfil == TipoPerfilUsuario.Admin || alvo.TipoPerfil == TipoPerfilUsuario.Regular);
+
+    public static void GarantirPodeModerarUsuario(Usuario ator, Usuario alvo)
+    {
+        if (ator.Id == alvo.Id)
+        {
+            throw new ValidationException("Você não pode aplicar essa ação em si mesmo.");
+        }
+
+        if (alvo.TipoPerfil == TipoPerfilUsuario.Admin)
+        {
+            throw new ForbiddenException("Administradores não podem ser moderados.");
+        }
+
+        if (ator.TipoPerfil != TipoPerfilUsuario.Admin && alvo.TipoPerfil != TipoPerfilUsuario.Regular)
+        {
+            throw new ForbiddenException("Moderadores não podem moderar outros moderadores. Peça a um administrador.");
+        }
+    }
+
+    /// <summary>
+    /// Conteúdo próprio pode ser moderado por quem o escreveu; o de outros segue a hierarquia.
+    /// </summary>
+    public static void GarantirPodeModerarConteudo(Usuario ator, Usuario autor)
+    {
+        if (ator.Id == autor.Id)
+        {
+            return;
+        }
+
+        GarantirPodeModerarUsuario(ator, autor);
+    }
+
     public static bool SolicitacaoEstaAberta(StatusSolicitacaoModerador status) =>
         status is StatusSolicitacaoModerador.Pendente or StatusSolicitacaoModerador.AguardandoSegundaAprovacao;
 

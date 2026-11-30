@@ -268,6 +268,25 @@ public class PostEDiarioServiceTests
             return todos.FirstOrDefault(r => r.IdJogo == idJogo);
         }
 
+        public Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(CancellationToken cancellationToken = default) =>
+
+            Task.FromResult<IReadOnlyList<NotaOrfaRespostDto>>([]);
+
+
+        public Task RemoverNotaAsync(int idUsuario, int idJogo, CancellationToken cancellationToken = default)
+
+        {
+
+            NotasRemovidas.Add((idUsuario, idJogo));
+
+            return Task.CompletedTask;
+
+        }
+
+
+        public readonly List<(int IdUsuario, int IdJogo)> NotasRemovidas = [];
+
+
         public async Task<RegistroDiarioRespostDto> SalvarOuAtualizarAsync(SalvarAvaliacaoDiarioCommandDto command, CancellationToken ct = default)
         {
             var jogo = mem.Jogos.First(j => j.IdJogo == command.IdJogo);
@@ -375,6 +394,11 @@ public class PostEDiarioServiceTests
             mem.Posts.Add(novo);
             return Task.FromResult((Hidratar(novo, command.IdUsuario), true));
         }
+
+        public Task<bool> RemoverComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
+
+            Task.FromResult(false);
+
 
         public Task<bool> ExcluirAsync(int idPost, int idUsuarioSolicitante, bool podeModerar = false, CancellationToken ct = default)
         {
@@ -642,7 +666,13 @@ public class PostEDiarioServiceTests
 
         // 6. Usuário 2 não pode excluir a review do Usuário 1
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            postService.ExcluirAsync(idPost, 2, "Regular"));
+            postService.ExcluirAsync(idPost, 2));
+        Assert.Empty(diarioRepo.NotasRemovidas);
+
+        // 7. Autor apaga a própria review: a nota do diário sai junto
+        await postService.ExcluirAsync(idPost, 1);
+        var notaRemovida = Assert.Single(diarioRepo.NotasRemovidas);
+        Assert.Equal(1, notaRemovida.IdUsuario);
     }
 
     [Fact]

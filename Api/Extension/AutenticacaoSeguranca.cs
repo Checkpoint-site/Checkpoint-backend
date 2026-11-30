@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Text;
+using Domain.Interfaces.Repository;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -42,6 +44,7 @@ public static class AutenticacaoSeguranca
 
                 options.Events = new JwtBearerEvents
                 {
+                    OnTokenValidated = ValidarContaAtivaAsync,
                     OnChallenge = async context =>
                     {
                         context.HandleResponse();
@@ -53,6 +56,8 @@ public static class AutenticacaoSeguranca
                         {
                             SecurityTokenExpiredException => "O token expirou.",
                             SecurityTokenInvalidSignatureException => "Assinatura do token inválida.",
+                            ContaInativaException => ContaInativaException.Mensagem,
+                            ContaSuspensaException suspensa => suspensa.Message,
                             not null => "Falha na autenticação do token.",
                             null => "Token de autenticação não fornecido."
                         };
@@ -96,5 +101,64 @@ public static class AutenticacaoSeguranca
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Confere a conta no banco a cada requisição autenticada:
+    /// - conta excluída ou inexistente: token rejeitado;
+    /// - conta com penalidade ativa: token rejeitado até o fim do prazo;
+    /// - perfil alterado (ex.: moderador rebaixado): a role do token é trocada pela atual,
+    ///   para que as policies não dependam de um JWT emitido antes da mudança.
+    /// </summary>
+    public static async Task ValidarContaAtivaAsync(TokenValidatedContext context)
+    {
+        var valorSub = context.Principal?.FindFirst("sub")?.Value;
+        if (!int.TryParse(valorSub, out var idUsuario) || idUsuario <= 0)
+        {
+            context.Fail(new ContaInativaException());
+            return;
+        }
+
+        var repository = context.HttpContext.RequestServices.GetRequiredService<IContaRepository>();
+        var situacao = await repository.ObterSituacaoAsync(idUsuario, context.HttpContext.RequestAborted);
+
+        if (situacao is null)
+        {
+            context.Fail(new ContaInativaException());
+            return;
+        }
+
+        if (situacao.SuspensoAte.HasValue && situacao.SuspensoAte.Value > DateTime.UtcNow)
+        {
+            context.Fail(new ContaSuspensaException(situacao.SuspensoAte.Value));
+            return;
+        }
+
+        var roleAtual = situacao.TipoPerfil.ToString();
+        var principal = context.Principal!;
+        if (principal.FindFirst("role")?.Value != roleAtual)
+        {
+            var identidadeOriginal = principal.Identities.First();
+            var claims = identidadeOriginal.Claims
+                .Where(c => c.Type != "role")
+                .Append(new Claim("role", roleAtual));
+
+            context.Principal = new ClaimsPrincipal(new ClaimsIdentity(
+                claims,
+                identidadeOriginal.AuthenticationType,
+                identidadeOriginal.NameClaimType,
+                "role"));
+        }
+    }
+
+    public sealed class ContaInativaException() : Exception(Mensagem)
+    {
+        public const string Mensagem = "Esta conta foi excluída ou não existe mais.";
+    }
+
+    public sealed class ContaSuspensaException(DateTime suspensoAteUtc)
+        : Exception($"Sua conta está suspensa até {suspensoAteUtc:dd/MM/yyyy 'às' HH:mm} (UTC).")
+    {
+        public DateTime SuspensoAteUtc { get; } = suspensoAteUtc;
     }
 }

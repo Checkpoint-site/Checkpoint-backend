@@ -120,6 +120,11 @@ public class FallbackJogosAleatoriosTests
         public Task<(PostDetalheRespostDto Post, bool FoiCriadoNovo)> SalvarOuAtualizarDoUsuarioNoJogoAsync(SalvarPostCommandDto command, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
+        public Task<bool> RemoverComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
+
+            Task.FromResult(false);
+
+
         public Task<bool> ExcluirAsync(int idPost, int idUsuarioSolicitante, bool podeModerar = false, CancellationToken ct = default) =>
             Task.FromResult(false);
 

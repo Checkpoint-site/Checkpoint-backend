@@ -74,7 +74,20 @@ public class SolicitacaoModeradorService(
     public async Task<SolicitacaoModeradorResponseDto?> ObterMinhaSolicitacaoAsync(int idUsuarioSolicitante)
     {
         var solicitacao = await repository.ObterUltimaPorUsuarioAsync(idUsuarioSolicitante);
-        return solicitacao is null ? null : MapearResposta(solicitacao);
+        if (solicitacao is null)
+        {
+            return null;
+        }
+
+        // Aprovações anteriores a um rebaixamento (inclusive as gravadas antes do status
+        // Revogada existir) não devem continuar parabenizando quem já não é moderador.
+        if (solicitacao.Status == StatusSolicitacaoModerador.Aprovada
+            && solicitacao.UsuarioSolicitante?.TipoPerfil == TipoPerfilUsuario.Regular)
+        {
+            solicitacao.Status = StatusSolicitacaoModerador.Revogada;
+        }
+
+        return MapearResposta(solicitacao);
     }
 
     public async Task<IReadOnlyList<SolicitacaoModeradorResponseDto>> ListarAsync(string? status = null)
@@ -181,82 +194,6 @@ public class SolicitacaoModeradorService(
         await repository.SalvarAlteracoesAsync();
 
         return MapearResposta(solicitacao);
-    }
-
-    public async Task RebaixarModeradorAsync(int idAdmin, int idUsuarioAlvo)
-    {
-        var admin = await repository.ObterUsuarioPorIdAsync(idAdmin)
-            ?? throw new NotFoundException("Administrador não encontrado.");
-
-        if (admin.TipoPerfil != TipoPerfilUsuario.Admin || admin.ContaDeletada || RegrasModeracaoUtil.UsuarioEstaSuspenso(admin))
-        {
-            throw new ForbiddenException("Apenas administradores ativos podem rebaixar moderadores.");
-        }
-
-        if (idAdmin == idUsuarioAlvo)
-        {
-            throw new ValidationException("Um administrador não pode rebaixar a própria conta.");
-        }
-
-        var alvo = await repository.ObterUsuarioPorIdAsync(idUsuarioAlvo)
-            ?? throw new NotFoundException("Usuário alvo não encontrado.");
-
-        if (alvo.TipoPerfil == TipoPerfilUsuario.Admin)
-        {
-            throw new ForbiddenException("Não é permitido rebaixar outro administrador.");
-        }
-
-        if (alvo.TipoPerfil != TipoPerfilUsuario.Moderador)
-        {
-            throw new ValidationException("O usuário informado não possui perfil de moderador.");
-        }
-
-        alvo.TipoPerfil = TipoPerfilUsuario.Regular;
-        await repository.SalvarAlteracoesAsync();
-
-        if (notificacaoService is not null)
-        {
-            await notificacaoService.NotificarRebaixamentoModeradorAsync(alvo.Id, admin.Id);
-        }
-    }
-
-    public async Task<PostSpoilerResponseDto> AlterarSpoilerPostAsync(
-        int idPost,
-        int idAvaliador,
-        AlterarSpoilerPostRequestDto request)
-    {
-        var avaliador = await repository.ObterUsuarioPorIdAsync(idAvaliador)
-            ?? throw new NotFoundException("Avaliador não encontrado.");
-
-        if (avaliador.TipoPerfil is not (TipoPerfilUsuario.Moderador or TipoPerfilUsuario.Admin)
-            || avaliador.ContaDeletada
-            || RegrasModeracaoUtil.UsuarioEstaSuspenso(avaliador))
-        {
-            throw new ForbiddenException("Apenas moderadores ou administradores ativos podem alterar marcações de spoiler.");
-        }
-
-        var post = await repository.ObterPostPorIdAsync(idPost)
-            ?? throw new NotFoundException("Post não encontrado.");
-
-        RegrasModeracaoUtil.AlterarMarcaSpoilerPost(post, request.TemSpoiler);
-        await repository.SalvarAlteracoesAsync();
-
-        if (notificacaoService is not null)
-        {
-            await notificacaoService.NotificarSpoilerAlteradoPostAsync(
-                post.IdUsuario,
-                avaliador.Id,
-                post.IdPost,
-                post.Titulo,
-                post.TemSpoiler);
-        }
-
-        return new PostSpoilerResponseDto
-        {
-            IdPost = post.IdPost,
-            Titulo = post.Titulo,
-            TemSpoiler = post.TemSpoiler
-        };
     }
 
     private static SolicitacaoModeradorResponseDto MapearResposta(SolicitacaoModerador solicitacao) => new()

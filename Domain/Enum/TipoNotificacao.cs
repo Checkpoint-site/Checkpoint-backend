@@ -12,5 +12,11 @@ public enum TipoNotificacao
     SpoilerAlteradoNoPost = 8,
     NovaSolicitacaoModerador = 9,
     PromocaoJogo = 10,
-    NovoSeguidor = 11
+    NovoSeguidor = 11,
+    AcaoModeracaoRegistrada = 12,
+    PostRemovidoPorModeracao = 13,
+    ComentarioRemovidoPorModeracao = 14,
+    SpoilerAlteradoNoComentario = 15,
+    ContaSuspensa = 16,
+    SuspensaoRemovida = 17
 }

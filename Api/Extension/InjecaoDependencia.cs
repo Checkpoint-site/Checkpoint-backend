@@ -32,6 +32,13 @@ public static class InjecaoDependencia
 
         services.AddScoped<ICadastroService, CadastroService>();
 
+        services.AddScoped<IContaRepository, ContaRepository>();
+        services.AddScoped<IContaService, ContaService>();
+        services.AddScoped<IEmailBanidoRepository, EmailBanidoRepository>();
+
+        services.AddScoped<IModeracaoRepository, ModeracaoRepository>();
+        services.AddScoped<IModeracaoService, ModeracaoService>();
+
         services.AddScoped<ISolicitacaoModeradorRepository, SolicitacaoModeradorRepository>();
         services.AddScoped<ISolicitacaoModeradorService, SolicitacaoModeradorService>();
 
@@ -79,6 +86,7 @@ public static class InjecaoDependencia
         services.AddScoped<IUsuarioPerfilService, UsuarioPerfilService>();
         services.AddScoped<IPesquisaService, PesquisaService>();
         services.AddScoped<ILimpezaCatalogoService, LimpezaCatalogoService>();
+        services.AddScoped<ICorrecaoNotasService, CorrecaoNotasService>();
 
         return services;
     }

@@ -25,7 +25,8 @@ public class LoginService(ILoginRepository repository) : ILoginService
 
         if (usuarioDto.SuspensoAte.HasValue && usuarioDto.SuspensoAte.Value > DateTime.UtcNow)
         {
-            throw new ForbiddenException("Esta conta está temporariamente suspensa.");
+            throw new ForbiddenException(
+                $"Esta conta está suspensa até {usuarioDto.SuspensoAte.Value:dd/MM/yyyy 'às' HH:mm} (UTC).");
         }
 
         string token = Token.GerarToken(

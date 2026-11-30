@@ -14,6 +14,7 @@ namespace Application.Services;
 
 public class CadastroService(
     ICadastroRepository repository,
+    IEmailBanidoRepository emailBanidoRepository,
     ICodigoVerificacaoService codigoVerificacaoService,
     IEmailService emailService,
     IModeracaoFotoService moderacaoFotoService
@@ -22,10 +23,11 @@ public class CadastroService(
     public async Task<VerificarEmailResponseDto> VerificarDisponibilidadeAsync(VerificarEmailRequestDto request)
     {
         var emailExiste = await repository.EmailExisteAsync(request.Email);
+        var emailBanido = !emailExiste && await emailBanidoRepository.EstaBanidoAsync(request.Email);
 
         return new VerificarEmailResponseDto
         {
-            Disponivel = !emailExiste
+            Disponivel = !emailExiste && !emailBanido
         };
     }
 
@@ -36,6 +38,8 @@ public class CadastroService(
         {
             throw new ConflictException("Este e-mail já está em uso.");
         }
+
+        await GarantirEmailNaoBanidoAsync(request.Email);
 
         var codigo = CodigoVerificacaoUtil.GerarCodigo();
 
@@ -71,6 +75,7 @@ public class CadastroService(
             }
         }
 
+        await GarantirEmailNaoBanidoAsync(request.Email);
         await codigoVerificacaoService.RemoverCodigoAsync(request.Email);
 
         var command = ToCommand(request);
@@ -97,5 +102,13 @@ public class CadastroService(
         {
             Token = token
         };
+    }
+
+    private async Task GarantirEmailNaoBanidoAsync(string email)
+    {
+        if (await emailBanidoRepository.EstaBanidoAsync(email))
+        {
+            throw new ForbiddenException("Este e-mail foi banido do Checkpoint e não pode criar uma conta.");
+        }
     }
 }

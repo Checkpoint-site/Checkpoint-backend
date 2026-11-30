@@ -179,74 +179,47 @@ public class SolicitacaoModeradorServiceTests
     }
 
     [Fact]
-    public async Task RebaixarModeradorAsync_SomenteAdminPodeRebaixarModerador()
+    public async Task AprovacaoDeQuemFoiTiradoDaModeracao_ApareceComoRevogadaEPermiteNovoPedido()
     {
         var repo = new FakeSolicitacaoModeradorRepository();
-        var admin = CriarUsuario(1, "Admin", TipoPerfilUsuario.Admin);
-        var mod1 = CriarUsuario(2, "Mod Um", TipoPerfilUsuario.Moderador);
-        var mod2 = CriarUsuario(3, "Mod Dois", TipoPerfilUsuario.Moderador);
-        repo.Usuarios.AddRange([admin, mod1, mod2]);
+        var exModerador = CriarUsuario(1, "Bot", TipoPerfilUsuario.Regular);
+        repo.Usuarios.Add(exModerador);
+        repo.Solicitacoes.Add(new SolicitacaoModerador
+        {
+            Id = 1,
+            IdUsuarioSolicitante = exModerador.Id,
+            UsuarioSolicitante = exModerador,
+            Motivo = "Pedido antigo aprovado",
+            Status = StatusSolicitacaoModerador.Aprovada
+        });
 
         var service = new SolicitacaoModeradorService(repo);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.RebaixarModeradorAsync(mod1.Id, mod2.Id));
-        await Assert.ThrowsAsync<ValidationException>(() => service.RebaixarModeradorAsync(admin.Id, admin.Id));
+        var minha = await service.ObterMinhaSolicitacaoAsync(exModerador.Id);
+        Assert.Equal("Revogada", minha!.Status);
 
-        await service.RebaixarModeradorAsync(admin.Id, mod1.Id);
-        Assert.Equal(TipoPerfilUsuario.Regular, mod1.TipoPerfil);
+        var nova = await service.SolicitarAsync(exModerador.Id,
+            new CriarSolicitacaoModeradorRequestDto { Motivo = "Quero voltar a ajudar a comunidade" });
+        Assert.Equal("Pendente", nova.Status);
     }
 
     [Fact]
-    public async Task AlterarSpoilerPostAsync_ModeradorAlteraComSucessoEBloqueiaRegularOuPostDeletado()
+    public async Task AprovacaoDeModeradorAtivo_ContinuaAprovada()
     {
         var repo = new FakeSolicitacaoModeradorRepository();
-        var regular = CriarUsuario(1, "Jogador", TipoPerfilUsuario.Regular);
-        var moderador = CriarUsuario(2, "Moderador", TipoPerfilUsuario.Moderador);
-        repo.Usuarios.AddRange([regular, moderador]);
-
-        var postAtivo = new Post
+        var moderador = CriarUsuario(1, "Mod", TipoPerfilUsuario.Moderador);
+        repo.Usuarios.Add(moderador);
+        repo.Solicitacoes.Add(new SolicitacaoModerador
         {
-            IdPost = 10,
-            IdUsuario = regular.Id,
-            IdJogo = 100,
-            Titulo = "Final de Elden Ring",
-            Fogueiras = 5,
-            Conteudo = "No final acontece...",
-            TipoPost = [Generos.Acao],
-            TemSpoiler = false,
-            PostDeletado = false,
-            DataCriacao = DateTime.UtcNow
-        };
+            Id = 1,
+            IdUsuarioSolicitante = moderador.Id,
+            UsuarioSolicitante = moderador,
+            Motivo = "Pedido aprovado",
+            Status = StatusSolicitacaoModerador.Aprovada
+        });
 
-        var postDeletado = new Post
-        {
-            IdPost = 11,
-            IdUsuario = regular.Id,
-            IdJogo = 100,
-            Titulo = "Post apagado",
-            Fogueiras = 3,
-            Conteudo = "Conteudo",
-            TipoPost = [Generos.Acao],
-            TemSpoiler = false,
-            PostDeletado = true,
-            DataCriacao = DateTime.UtcNow
-        };
+        var minha = await new SolicitacaoModeradorService(repo).ObterMinhaSolicitacaoAsync(moderador.Id);
 
-        repo.Posts.AddRange([postAtivo, postDeletado]);
-        var service = new SolicitacaoModeradorService(repo);
-
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
-            service.AlterarSpoilerPostAsync(postAtivo.IdPost, regular.Id, new AlterarSpoilerPostRequestDto { TemSpoiler = true }));
-
-        var marcado = await service.AlterarSpoilerPostAsync(
-            postAtivo.IdPost,
-            moderador.Id,
-            new AlterarSpoilerPostRequestDto { TemSpoiler = true });
-
-        Assert.True(marcado.TemSpoiler);
-        Assert.True(postAtivo.TemSpoiler);
-
-        await Assert.ThrowsAsync<ValidationException>(() =>
-            service.AlterarSpoilerPostAsync(postDeletado.IdPost, moderador.Id, new AlterarSpoilerPostRequestDto { TemSpoiler = true }));
+        Assert.Equal("Aprovada", minha!.Status);
     }
 }
