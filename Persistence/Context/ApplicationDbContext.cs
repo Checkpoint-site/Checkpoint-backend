@@ -26,6 +26,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Notificacao> Notificacoes { get; set; }
     public DbSet<AcaoModeracao> AcoesModeracao { get; set; }
     public DbSet<EmailBanido> EmailsBanidos { get; set; }
+    public DbSet<Denuncia> Denuncias { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

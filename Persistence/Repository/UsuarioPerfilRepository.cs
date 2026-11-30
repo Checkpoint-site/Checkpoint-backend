@@ -338,6 +338,7 @@ public class UsuarioPerfilRepository(ApplicationDbContext context) : IUsuarioPer
             FotoPerfil = usuario.FotoPerfil,
             BiografiaGamer = usuario.BiografiaGamer,
             SeguindoAtualmente = seguindoAtualmente,
+            TipoPerfil = usuario.TipoPerfil,
             Seguidores = seguidores,
             Seguindo = seguindo
         };

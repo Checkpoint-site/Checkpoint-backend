@@ -9,5 +9,7 @@ public enum TipoAcaoModeracao
     UsuarioSuspenso = 5,
     SuspensaoRemovida = 6,
     UsuarioBanido = 7,
-    ModeradorRebaixado = 8
+    ModeradorRebaixado = 8,
+    DenunciaResolvida = 9,
+    DenunciaDescartada = 10
 }
