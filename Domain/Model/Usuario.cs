@@ -1,10 +1,12 @@
 using Domain.Enum;
+using Domain.ValueObject;
 
 namespace Domain.Model;
 
 public class Usuario
 {
     public int Id { get; set; }
+    public string CodigoPublico { get; set; } = CodigoPublicoUsuario.Gerar();
     public required string Nome { get; set; }
     public required string Email { get; set; }
     public required string Senha { get; set; }

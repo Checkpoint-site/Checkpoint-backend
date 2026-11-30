@@ -12,12 +12,26 @@ namespace Persistence.Services;
 public partial class SteamStoreService(
     HttpClient httpClient,
     ILogger<SteamStoreService> logger
-) : ISteamStoreService
+) : ISteamStoreService, ISteamClassificacaoAppService
 {
     private const string UrlPadraoCapaTemplate = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{0}/header.jpg";
 
+    private const string TipoAppJogo = "game";
+
     [GeneratedRegex(@"\b(19\d{2}|20\d{2})\b")]
     private static partial Regex RegexAnoQuatroDigitos();
+
+    /// <summary>
+    /// Nomes típicos de conteúdo que não é jogo (trilhas sonoras, DLCs, passes, artbooks).
+    /// Usado onde a Steam não informa o tipo do app (storesearch e featuredcategories).
+    /// </summary>
+    [GeneratedRegex(
+        @"\b(soundtracks?|ost|dlc|season\s+pass|expansion\s+pass|artbooks?|art\s+book|digital\s+art\s*book|trilha\s+sonora|original\s+score|bonus\s+content|upgrade\s+pack|cosmetic\s+pack|costume\s+pack|skin\s+pack)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RegexConteudoNaoJogo();
+
+    public static bool PareceConteudoNaoJogo(string? nome) =>
+        !string.IsNullOrWhiteSpace(nome) && RegexConteudoNaoJogo().IsMatch(nome);
 
     public async Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarJogosAsync(string jogoBuscado, CancellationToken cancellationToken = default)
     {
@@ -40,7 +54,19 @@ public partial class SteamStoreService(
                 continue;
             }
 
+            // storesearch devolve "app", "sub" (pacote) ou "bundle": só apps podem ser jogos.
+            var tipoItem = ObterString(item, "type");
+            if (tipoItem is not null && !tipoItem.Equals("app", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var nome = ObterString(item, "name") ?? $"App {steamAppId}";
+            if (PareceConteudoNaoJogo(nome))
+            {
+                continue;
+            }
+
             var imagem = ObterString(item, "tiny_image") ?? string.Format(UrlPadraoCapaTemplate, steamAppId);
 
             int? precoOriginal = null;
@@ -66,6 +92,31 @@ public partial class SteamStoreService(
         }
 
         return resultado;
+    }
+
+    public async Task<string?> ObterTipoAppAsync(int steamAppId, CancellationToken cancellationToken = default)
+    {
+        var url = $"appdetails?appids={steamAppId}&filters=basic";
+
+        using var doc = await ObterJsonSteamAsync(url, cancellationToken);
+
+        // Sob limite de requisições a Steam às vezes responde 200 com corpo "null".
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            throw new IntegrationException("A Steam retornou uma resposta vazia (provável limite de requisições).");
+        }
+
+        if (!doc.RootElement.TryGetProperty(steamAppId.ToString(), out var envelope) ||
+            envelope.ValueKind != JsonValueKind.Object ||
+            !envelope.TryGetProperty("success", out var successElem) ||
+            successElem.ValueKind != JsonValueKind.True ||
+            !envelope.TryGetProperty("data", out var data) ||
+            data.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        return ObterString(data, "type");
     }
 
     public async Task<DestaquesSteamDto> ObterDestaquesAsync(CancellationToken cancellationToken = default)
@@ -103,6 +154,15 @@ public partial class SteamStoreService(
 
         if (!envelope.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
         {
+            return null;
+        }
+
+        // A Steam classifica cada app ("game", "dlc", "music", "demo", "mod", "video"...).
+        // Só jogos entram no catálogo: DLCs, trilhas sonoras e afins são descartados aqui.
+        var tipoApp = ObterString(data, "type");
+        if (tipoApp is not null && !tipoApp.Equals(TipoAppJogo, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogDebug("App {SteamAppId} ignorado: tipo '{TipoApp}' não é jogo.", steamAppId, tipoApp);
             return null;
         }
 
@@ -248,6 +308,11 @@ public partial class SteamStoreService(
             }
 
             var nome = ObterString(item, "name") ?? $"App {steamAppId}";
+            if (PareceConteudoNaoJogo(nome))
+            {
+                continue;
+            }
+
             var imagem = ObterString(item, "large_capsule_image")
                 ?? ObterString(item, "header_image")
                 ?? string.Format(UrlPadraoCapaTemplate, steamAppId);

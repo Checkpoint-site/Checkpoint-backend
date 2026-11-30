@@ -323,6 +323,7 @@ public class CatalogoService(
                 {
                     IdUsuario = u.IdUsuario,
                     NomeUsuario = u.NomeUsuario,
+                    Codigo = u.CodigoPublico,
                     PontuacaoPopularidade = Math.Round(pontuacao, 2),
                     PresencaPost = u.PresencaPost,
                     PresencaComentario = u.PresencaComentario,

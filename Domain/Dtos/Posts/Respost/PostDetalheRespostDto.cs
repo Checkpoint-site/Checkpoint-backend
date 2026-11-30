@@ -6,6 +6,7 @@ public record PostDetalheRespostDto
 {
     public required int IdPost { get; init; }
     public required int IdUsuario { get; init; }
+    public string CodigoPublicoAutor { get; init; } = string.Empty;
     public required string NomeAutor { get; init; }
     public string? FotoPerfilAutor { get; init; }
     public required int IdJogo { get; init; }

@@ -1,5 +1,6 @@
 using Domain.Enum;
 using Domain.Model;
+using Domain.ValueObject;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,6 +13,14 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.ToTable("Usuarios");
 
         builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.CodigoPublico)
+            .IsRequired()
+            .HasMaxLength(CodigoPublicoUsuario.Tamanho)
+            .IsUnicode(false);
+
+        builder.HasIndex(e => e.CodigoPublico)
+            .IsUnique();
 
         builder.Property(e => e.Nome)
             .IsRequired()
