@@ -4,6 +4,7 @@ using Domain.Dtos.Loggers.Respost;
 using Domain.Enum;
 using Domain.Interfaces.Repository;
 using Domain.Model;
+using Domain.Regras;
 using Microsoft.EntityFrameworkCore;
 using Persistence.Context;
 
@@ -223,6 +224,7 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
             })
             .ToListAsync(cancellationToken);
 
+        var agora = DateTime.UtcNow;
         var topUsuarios = loggers
             .Select(x =>
             {
@@ -230,12 +232,15 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
                     x.Logger.QuantidadeSeguidores,
                     x.SeguidoresUsuario > 0 ? (ulong)x.SeguidoresUsuario : 0UL);
 
-                var pontuacao = (x.Logger.CurtidasRecebidas * 4UL) +
-                                (x.Logger.PresencaPost * 5UL) +
-                                (seguidores * 3UL) +
-                                (x.Logger.PresencaComentario * 2UL) +
-                                x.Logger.PresencaFavoritos +
-                                (x.PossuiFotoPerfil ? 10UL : 0UL);
+                var pontuacao = PontuacaoEngajamentoRegra.CalcularPontuacaoUsuario(
+                    x.Logger.CurtidasRecebidas,
+                    x.Logger.PresencaPost,
+                    seguidores,
+                    x.Logger.PresencaComentario,
+                    x.Logger.PresencaFavoritos,
+                    x.PossuiFotoPerfil,
+                    x.Logger.UltimaAtualizacao,
+                    agora);
 
                 return new
                 {
@@ -292,6 +297,7 @@ public class EngajamentoLoggerRepository(ApplicationDbContext context) : IEngaja
             .Select(u => new UsuarioPopularComunidadeDto
             {
                 IdUsuario = u.Logger.IdUsuario,
+                UltimaAtividade = u.Logger.UltimaAtualizacao,
                 NomeUsuario = u.Nome,
                 CodigoPublico = u.CodigoPublico,
                 PresencaPost = u.Logger.PresencaPost,

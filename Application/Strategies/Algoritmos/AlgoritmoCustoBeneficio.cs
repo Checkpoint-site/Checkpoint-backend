@@ -10,9 +10,16 @@ public class AlgoritmoCustoBeneficio : AlgoritmoCuradoriaCatalogo
 
     public override double CalcularPontuacao(JogoCatalogoRespostDto jogo, double afinidadeBusca, ContextoCuradoria contexto)
     {
-        var notaBase = (double)(jogo.NotaMetacritic ?? 70);
         var jogoLogger = contexto.ObterJogoLogger(jogo.IdJogo);
-        var bonusFogueiras = ContextoCuradoria.CalcularMediaFogueiras(jogoLogger) * 4.0;
+        var possuiAvaliacoesComunidade = ContextoCuradoria.CalcularMediaFogueiras(jogoLogger) > 0;
+        var mediaBayesiana = contexto.CalcularMediaBayesianaJogo(jogo.IdJogo);
+
+        // Qualidade combina crítica e comunidade (fogueiras 0-5 viram 0-100) quando as duas existem.
+        var notaCritica = (double)(jogo.NotaMetacritic ?? 70);
+        var notaBase = possuiAvaliacoesComunidade
+            ? (notaCritica * 0.5) + (mediaBayesiana * 20.0 * 0.5)
+            : notaCritica;
+        var bonusFogueiras = possuiAvaliacoesComunidade ? mediaBayesiana * 4.0 : 0.0;
         var oferta = contexto.ObterOferta(jogo.SteamAppId);
 
         double fatorEconomia;

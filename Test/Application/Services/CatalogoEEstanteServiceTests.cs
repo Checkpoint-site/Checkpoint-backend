@@ -537,6 +537,7 @@ public class CatalogoEEstanteServiceTests
         Assert.Equal("ComFoto", populares[0].NomeUsuario);
         Assert.True(populares[0].PossuiFotoPerfil);
         Assert.Equal(4UL, populares[0].QuantidadeSeguidores);
-        Assert.Equal(populares[1].PontuacaoPopularidade + 10.0, populares[0].PontuacaoPopularidade);
+        // A foto de perfil é só um desempate leve (+2), não vale mais que posts e curtidas reais.
+        Assert.Equal(populares[1].PontuacaoPopularidade + 2.0, populares[0].PontuacaoPopularidade, 2);
     }
 }

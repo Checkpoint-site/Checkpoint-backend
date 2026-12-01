@@ -1,6 +1,7 @@
 using Api.Comandos;
 using Api.Endpoints.Cadastro;
 using Api.Endpoints.Catalogo;
+using Api.Endpoints.Recomendacoes;
 using Api.Endpoints.Conta;
 using Api.Endpoints.Denuncias;
 using Api.Endpoints.Diario;
@@ -78,6 +79,7 @@ api.MapEstanteEndpoint();
 api.MapPostEndpoint();
 api.MapDiarioEndpoint();
 api.MapVitrineEndpoint();
+api.MapRecomendacaoEndpoint();
 api.MapUsuarioEndpoint();
 api.MapPesquisaEndpoint();
 api.MapContaEndpoint();
