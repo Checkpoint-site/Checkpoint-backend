@@ -6,33 +6,36 @@ using Persistence.Context;
 
 namespace Persistence.Repository;
 
-public class SolicitacaoModeradorRepository(ApplicationDbContext context) : ISolicitacaoModeradorRepository
+public class SolicitacaoModeradorRepository(ApplicationDbContext context)
+    : ISolicitacaoModeradorRepository
 {
     public async Task<Usuario?> ObterUsuarioPorIdAsync(int idUsuario)
     {
-        return await context.Usuarios
-            .FirstOrDefaultAsync(u => u.Id == idUsuario);
+        return await context.Usuarios.FirstOrDefaultAsync(u => u.Id == idUsuario);
     }
 
     public async Task<Post?> ObterPostPorIdAsync(int idPost)
     {
-        return await context.Posts
-            .FirstOrDefaultAsync(p => p.IdPost == idPost);
+        return await context.Posts.FirstOrDefaultAsync(p => p.IdPost == idPost);
     }
 
     public async Task<bool> ExisteSolicitacaoAbertaAsync(int idUsuarioSolicitante)
     {
-        return await context.SolicitacoesModerador
-            .AsNoTracking()
-            .AnyAsync(s => s.IdUsuarioSolicitante == idUsuarioSolicitante
-                && (s.Status == StatusSolicitacaoModerador.Pendente
-                    || s.Status == StatusSolicitacaoModerador.AguardandoSegundaAprovacao));
+        return await context
+            .SolicitacoesModerador.AsNoTracking()
+            .AnyAsync(s =>
+                s.IdUsuarioSolicitante == idUsuarioSolicitante
+                && (
+                    s.Status == StatusSolicitacaoModerador.Pendente
+                    || s.Status == StatusSolicitacaoModerador.AguardandoSegundaAprovacao
+                )
+            );
     }
 
     public async Task<SolicitacaoModerador?> ObterPorIdAsync(int idSolicitacao)
     {
-        return await context.SolicitacoesModerador
-            .Include(s => s.UsuarioSolicitante)
+        return await context
+            .SolicitacoesModerador.Include(s => s.UsuarioSolicitante)
             .Include(s => s.PrimeiroAprovador)
             .Include(s => s.SegundoAprovador)
             .Include(s => s.AvaliadorRecusa)
@@ -41,8 +44,8 @@ public class SolicitacaoModeradorRepository(ApplicationDbContext context) : ISol
 
     public async Task<SolicitacaoModerador?> ObterUltimaPorUsuarioAsync(int idUsuarioSolicitante)
     {
-        return await context.SolicitacoesModerador
-            .AsNoTracking()
+        return await context
+            .SolicitacoesModerador.AsNoTracking()
             .Include(s => s.UsuarioSolicitante)
             .Include(s => s.PrimeiroAprovador)
             .Include(s => s.SegundoAprovador)
@@ -51,10 +54,12 @@ public class SolicitacaoModeradorRepository(ApplicationDbContext context) : ISol
             .FirstOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(StatusSolicitacaoModerador? status = null)
+    public async Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(
+        StatusSolicitacaoModerador? status = null
+    )
     {
-        var query = context.SolicitacoesModerador
-            .AsNoTracking()
+        var query = context
+            .SolicitacoesModerador.AsNoTracking()
             .Include(s => s.UsuarioSolicitante)
             .Include(s => s.PrimeiroAprovador)
             .Include(s => s.SegundoAprovador)
@@ -68,12 +73,11 @@ public class SolicitacaoModeradorRepository(ApplicationDbContext context) : ISol
         {
             query = query.Where(s =>
                 s.Status == StatusSolicitacaoModerador.Pendente
-                || s.Status == StatusSolicitacaoModerador.AguardandoSegundaAprovacao);
+                || s.Status == StatusSolicitacaoModerador.AguardandoSegundaAprovacao
+            );
         }
 
-        return await query
-            .OrderBy(s => s.DataCriacao)
-            .ToListAsync();
+        return await query.OrderBy(s => s.DataCriacao).ToListAsync();
     }
 
     public async Task<SolicitacaoModerador> CriarAsync(SolicitacaoModerador solicitacao)

@@ -16,29 +16,44 @@ namespace Persistence.Migrations
                 table: "Usuarios",
                 type: "nvarchar(500)",
                 maxLength: 500,
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.AddColumn<int>(
                 name: "QuantidadeSeguidores",
                 table: "Usuarios",
                 type: "int",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 0
+            );
 
             migrationBuilder.AddColumn<DateTime>(
                 name: "SuspensoAte",
                 table: "Usuarios",
                 type: "datetime2",
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.CreateTable(
                 name: "Moderadores",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false),
-                    CodigoCredencial = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    SetorModeracao = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    TotalAcoesModeracao = table.Column<int>(type: "int", nullable: false, defaultValue: 0)
+                    CodigoCredencial = table.Column<string>(
+                        type: "nvarchar(50)",
+                        maxLength: 50,
+                        nullable: false
+                    ),
+                    SetorModeracao = table.Column<string>(
+                        type: "nvarchar(100)",
+                        maxLength: 100,
+                        nullable: false
+                    ),
+                    TotalAcoesModeracao = table.Column<int>(
+                        type: "int",
+                        nullable: false,
+                        defaultValue: 0
+                    ),
                 },
                 constraints: table =>
                 {
@@ -48,8 +63,10 @@ namespace Persistence.Migrations
                         column: x => x.Id,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateTable(
                 name: "UsuariosRegulares",
@@ -57,9 +74,21 @@ namespace Persistence.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false),
                     NivelGamer = table.Column<int>(type: "int", nullable: false, defaultValue: 1),
-                    PontosExperiencia = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
-                    LimiteListas = table.Column<int>(type: "int", nullable: false, defaultValue: 15),
-                    BiografiaGamer = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
+                    PontosExperiencia = table.Column<int>(
+                        type: "int",
+                        nullable: false,
+                        defaultValue: 0
+                    ),
+                    LimiteListas = table.Column<int>(
+                        type: "int",
+                        nullable: false,
+                        defaultValue: 15
+                    ),
+                    BiografiaGamer = table.Column<string>(
+                        type: "nvarchar(500)",
+                        maxLength: 500,
+                        nullable: true
+                    ),
                 },
                 constraints: table =>
                 {
@@ -69,37 +98,32 @@ namespace Persistence.Migrations
                         column: x => x.Id,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_Moderadores_CodigoCredencial",
                 table: "Moderadores",
                 column: "CodigoCredencial",
                 unique: true,
-                filter: "[CodigoCredencial] IS NOT NULL");
+                filter: "[CodigoCredencial] IS NOT NULL"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Moderadores");
+            migrationBuilder.DropTable(name: "Moderadores");
 
-            migrationBuilder.DropTable(
-                name: "UsuariosRegulares");
+            migrationBuilder.DropTable(name: "UsuariosRegulares");
 
-            migrationBuilder.DropColumn(
-                name: "FotoPerfil",
-                table: "Usuarios");
+            migrationBuilder.DropColumn(name: "FotoPerfil", table: "Usuarios");
 
-            migrationBuilder.DropColumn(
-                name: "QuantidadeSeguidores",
-                table: "Usuarios");
+            migrationBuilder.DropColumn(name: "QuantidadeSeguidores", table: "Usuarios");
 
-            migrationBuilder.DropColumn(
-                name: "SuspensoAte",
-                table: "Usuarios");
+            migrationBuilder.DropColumn(name: "SuspensoAte", table: "Usuarios");
         }
     }
 }

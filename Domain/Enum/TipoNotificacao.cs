@@ -20,5 +20,5 @@ public enum TipoNotificacao
     ContaSuspensa = 16,
     SuspensaoRemovida = 17,
     NovaDenuncia = 18,
-    DenunciaAnalisada = 19
+    DenunciaAnalisada = 19,
 }

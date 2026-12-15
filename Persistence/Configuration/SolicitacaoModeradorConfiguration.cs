@@ -13,43 +13,42 @@ public class SolicitacaoModeradorConfiguration : IEntityTypeConfiguration<Solici
 
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.Motivo)
-            .IsRequired()
-            .HasMaxLength(500);
+        builder.Property(e => e.Motivo).IsRequired().HasMaxLength(500);
 
-        builder.Property(e => e.Status)
+        builder
+            .Property(e => e.Status)
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(40)
             .HasDefaultValue(StatusSolicitacaoModerador.Pendente)
             .HasSentinel((StatusSolicitacaoModerador)0);
 
-        builder.Property(e => e.MotivoRecusa)
-            .IsRequired(false)
-            .HasMaxLength(500);
+        builder.Property(e => e.MotivoRecusa).IsRequired(false).HasMaxLength(500);
 
-        builder.Property(e => e.DataCriacao)
-            .IsRequired();
+        builder.Property(e => e.DataCriacao).IsRequired();
 
-        builder.Property(e => e.DataAtualizacao)
-            .IsRequired();
+        builder.Property(e => e.DataAtualizacao).IsRequired();
 
-        builder.HasOne(e => e.UsuarioSolicitante)
+        builder
+            .HasOne(e => e.UsuarioSolicitante)
             .WithMany()
             .HasForeignKey(e => e.IdUsuarioSolicitante)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(e => e.PrimeiroAprovador)
+        builder
+            .HasOne(e => e.PrimeiroAprovador)
             .WithMany()
             .HasForeignKey(e => e.IdPrimeiroAprovador)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(e => e.SegundoAprovador)
+        builder
+            .HasOne(e => e.SegundoAprovador)
             .WithMany()
             .HasForeignKey(e => e.IdSegundoAprovador)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(e => e.AvaliadorRecusa)
+        builder
+            .HasOne(e => e.AvaliadorRecusa)
             .WithMany()
             .HasForeignKey(e => e.IdAvaliadorRecusa)
             .OnDelete(DeleteBehavior.Restrict);

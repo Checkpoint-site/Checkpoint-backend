@@ -10,11 +10,16 @@ public static class AutenticacaoSeguranca
 {
     public static IServiceCollection AddAutenticacaoSeguranca(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration
+    )
     {
         string? jwtSecretKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
             ?? Environment.GetEnvironmentVariable("Token__Secret")
-            ?? (configuration["Token:Secret"] != "TOKEN_SECRET" ? configuration["Token:Secret"] : null)
+            ?? (
+                configuration["Token:Secret"] != "TOKEN_SECRET"
+                    ? configuration["Token:Secret"]
+                    : null
+            )
             ?? Environment.GetEnvironmentVariable("TOKEN_SECRET");
 
         if (string.IsNullOrWhiteSpace(jwtSecretKey))
@@ -24,10 +29,13 @@ public static class AutenticacaoSeguranca
 
         if (jwtSecretKey.Length < 32)
         {
-            throw new InvalidOperationException("A chave secreta do JWT deve ter pelo menos 32 caracteres.");
+            throw new InvalidOperationException(
+                "A chave secreta do JWT deve ter pelo menos 32 caracteres."
+            );
         }
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
                 options.MapInboundClaims = false;
@@ -37,9 +45,11 @@ public static class AutenticacaoSeguranca
                     ValidateAudience = false,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwtSecretKey)
+                    ),
                     ClockSkew = TimeSpan.Zero,
-                    RoleClaimType = "role"
+                    RoleClaimType = "role",
                 };
 
                 options.Events = new JwtBearerEvents
@@ -55,18 +65,19 @@ public static class AutenticacaoSeguranca
                         string mensagemErro = context.AuthenticateFailure switch
                         {
                             SecurityTokenExpiredException => "O token expirou.",
-                            SecurityTokenInvalidSignatureException => "Assinatura do token inválida.",
+                            SecurityTokenInvalidSignatureException =>
+                                "Assinatura do token inválida.",
                             ContaInativaException => ContaInativaException.Mensagem,
                             ContaSuspensaException suspensa => suspensa.Message,
                             not null => "Falha na autenticação do token.",
-                            null => "Token de autenticação não fornecido."
+                            null => "Token de autenticação não fornecido.",
                         };
 
                         var payload = new
                         {
                             status = StatusCodes.Status401Unauthorized,
                             erro = "NaoAutorizado",
-                            mensagem = mensagemErro
+                            mensagem = mensagemErro,
                         };
 
                         await context.Response.WriteAsJsonAsync(payload);
@@ -80,24 +91,25 @@ public static class AutenticacaoSeguranca
                         {
                             status = StatusCodes.Status403Forbidden,
                             erro = "AcessoProibido",
-                            mensagem = "Você não possui permissão para acessar este recurso."
+                            mensagem = "Você não possui permissão para acessar este recurso.",
                         };
 
                         await context.Response.WriteAsJsonAsync(payload);
-                    }
+                    },
                 };
             });
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy("AdminPolicy", policy =>
-                policy.RequireRole("Admin"));
+            options.AddPolicy("AdminPolicy", policy => policy.RequireRole("Admin"));
 
             options.AddPolicy("ModeradorPolicy", policy =>
-                policy.RequireRole("Moderador", "Admin"));
+                policy.RequireRole("Moderador", "Admin")
+            );
 
             options.AddPolicy("UsuarioRegularPolicy", policy =>
-                policy.RequireRole("Regular", "Moderador", "Admin"));
+                policy.RequireRole("Regular", "Moderador", "Admin")
+            );
         });
 
         return services;
@@ -120,7 +132,10 @@ public static class AutenticacaoSeguranca
         }
 
         var repository = context.HttpContext.RequestServices.GetRequiredService<IContaRepository>();
-        var situacao = await repository.ObterSituacaoAsync(idUsuario, context.HttpContext.RequestAborted);
+        var situacao = await repository.ObterSituacaoAsync(
+            idUsuario,
+            context.HttpContext.RequestAborted
+        );
 
         if (situacao is null)
         {
@@ -139,15 +154,18 @@ public static class AutenticacaoSeguranca
         if (principal.FindFirst("role")?.Value != roleAtual)
         {
             var identidadeOriginal = principal.Identities.First();
-            var claims = identidadeOriginal.Claims
-                .Where(c => c.Type != "role")
+            var claims = identidadeOriginal
+                .Claims.Where(c => c.Type != "role")
                 .Append(new Claim("role", roleAtual));
 
-            context.Principal = new ClaimsPrincipal(new ClaimsIdentity(
-                claims,
-                identidadeOriginal.AuthenticationType,
-                identidadeOriginal.NameClaimType,
-                "role"));
+            context.Principal = new ClaimsPrincipal(
+                new ClaimsIdentity(
+                    claims,
+                    identidadeOriginal.AuthenticationType,
+                    identidadeOriginal.NameClaimType,
+                    "role"
+                )
+            );
         }
     }
 

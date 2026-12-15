@@ -32,7 +32,8 @@ public class ContaService(
     public async Task AlterarSenhaAsync(
         int idUsuario,
         AlterarSenhaRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (string.IsNullOrWhiteSpace(request.SenhaAtual))
         {
@@ -46,25 +47,31 @@ public class ContaService(
             throw new ValidationException("A nova senha deve ser diferente da senha atual.");
         }
 
-        var credenciais = await ObterCredenciaisComSenhaAsync(idUsuario, request.SenhaAtual, cancellationToken);
+        var credenciais = await ObterCredenciaisComSenhaAsync(
+            idUsuario,
+            request.SenhaAtual,
+            cancellationToken
+        );
 
         await repository.AtualizarSenhaAsync(
             credenciais.Id,
             Hash.GerarHashSenha(request.NovaSenha),
-            cancellationToken);
+            cancellationToken
+        );
 
         await EnviarAvisoSeguroAsync(
             credenciais.Email,
             "Sua senha do Checkpoint foi alterada",
-            $"Olá, {credenciais.Nome}! A senha da sua conta Checkpoint foi alterada em {DataHoraAgora()}. " +
-            "Se foi você, pode ignorar esta mensagem. Se não foi, entre na sua conta e troque a senha imediatamente."
+            $"Olá, {credenciais.Nome}! A senha da sua conta Checkpoint foi alterada em {DataHoraAgora()}. "
+                + "Se foi você, pode ignorar esta mensagem. Se não foi, entre na sua conta e troque a senha imediatamente."
         );
     }
 
     public async Task<SolicitarTrocaEmailResponseDto> SolicitarTrocaEmailAsync(
         int idUsuario,
         SolicitarTrocaEmailRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var novoEmail = NormalizarEmail(request.NovoEmail);
 
@@ -73,7 +80,11 @@ public class ContaService(
             throw new ValidationException("Informe a senha atual para trocar o e-mail.");
         }
 
-        var credenciais = await ObterCredenciaisComSenhaAsync(idUsuario, request.SenhaAtual, cancellationToken);
+        var credenciais = await ObterCredenciaisComSenhaAsync(
+            idUsuario,
+            request.SenhaAtual,
+            cancellationToken
+        );
 
         if (credenciais.Email.Equals(novoEmail, StringComparison.OrdinalIgnoreCase))
         {
@@ -91,7 +102,8 @@ public class ContaService(
         await codigoVerificacaoService.SalvarCodigoAsync(
             ChaveCodigoTrocaEmail(idUsuario, novoEmail),
             codigo,
-            ExpiracaoCodigo);
+            ExpiracaoCodigo
+        );
 
         await emailService.EnviarEmailAsync(
             novoEmail,
@@ -101,22 +113,25 @@ public class ContaService(
 
         return new SolicitarTrocaEmailResponseDto
         {
-            Mensagem = "Enviamos um código de confirmação para o novo e-mail."
+            Mensagem = "Enviamos um código de confirmação para o novo e-mail.",
         };
     }
 
     public async Task<TrocaEmailResponseDto> ConfirmarTrocaEmailAsync(
         int idUsuario,
         ConfirmarTrocaEmailRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var novoEmail = NormalizarEmail(request.NovoEmail);
         var chave = ChaveCodigoTrocaEmail(idUsuario, novoEmail);
 
         var codigoSalvo = await codigoVerificacaoService.ObterCodigoAsync(chave);
-        if (string.IsNullOrWhiteSpace(codigoSalvo)
+        if (
+            string.IsNullOrWhiteSpace(codigoSalvo)
             || string.IsNullOrWhiteSpace(request.Codigo)
-            || !codigoSalvo.Equals(request.Codigo.Trim(), StringComparison.Ordinal))
+            || !codigoSalvo.Equals(request.Codigo.Trim(), StringComparison.Ordinal)
+        )
         {
             throw new ValidationException("Código de verificação inválido ou expirado.");
         }
@@ -126,7 +141,11 @@ public class ContaService(
 
         await GarantirEmailNaoBanidoAsync(novoEmail, cancellationToken);
 
-        var atualizado = await repository.AtualizarEmailAsync(credenciais.Id, novoEmail, cancellationToken);
+        var atualizado = await repository.AtualizarEmailAsync(
+            credenciais.Id,
+            novoEmail,
+            cancellationToken
+        );
         if (!atualizado)
         {
             throw new ConflictException("Este e-mail já está em uso.");
@@ -139,9 +158,9 @@ public class ContaService(
         await EnviarAvisoSeguroAsync(
             credenciais.Email,
             "O e-mail da sua conta Checkpoint foi alterado",
-            $"Olá, {credenciais.Nome}! O e-mail da sua conta Checkpoint foi trocado para {MascararEmail(novoEmail)} em {DataHoraAgora()}. " +
-            "A partir de agora este endereço não acessa mais a conta. " +
-            "Se foi você, pode ignorar esta mensagem. Se não foi, responda a este e-mail ou fale com o suporte imediatamente."
+            $"Olá, {credenciais.Nome}! O e-mail da sua conta Checkpoint foi trocado para {MascararEmail(novoEmail)} em {DataHoraAgora()}. "
+                + "A partir de agora este endereço não acessa mais a conta. "
+                + "Se foi você, pode ignorar esta mensagem. Se não foi, responda a este e-mail ou fale com o suporte imediatamente."
         );
 
         var token = Token.GerarToken(
@@ -151,24 +170,25 @@ public class ContaService(
             nome: credenciais.Nome
         );
 
-        return new TrocaEmailResponseDto
-        {
-            Email = novoEmail,
-            Token = token
-        };
+        return new TrocaEmailResponseDto { Email = novoEmail, Token = token };
     }
 
     public async Task ExcluirContaAsync(
         int idUsuario,
         ExcluirContaRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (string.IsNullOrWhiteSpace(request.Senha))
         {
             throw new ValidationException("Informe sua senha para confirmar a exclusão da conta.");
         }
 
-        var credenciais = await ObterCredenciaisComSenhaAsync(idUsuario, request.Senha, cancellationToken);
+        var credenciais = await ObterCredenciaisComSenhaAsync(
+            idUsuario,
+            request.Senha,
+            cancellationToken
+        );
 
         await repository.MarcarContaDeletadaAsync(credenciais.Id, cancellationToken);
     }
@@ -176,7 +196,8 @@ public class ContaService(
     private async Task<CredenciaisContaRespostDto> ObterCredenciaisComSenhaAsync(
         int idUsuario,
         string senha,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var credenciais = await repository.ObterCredenciaisAsync(idUsuario, cancellationToken)
             ?? throw new NotFoundException("Conta não encontrada.");
@@ -219,11 +240,16 @@ public class ContaService(
         return email[0] + new string('*', arroba - 1) + email[arroba..];
     }
 
-    private async Task GarantirEmailNaoBanidoAsync(string email, CancellationToken cancellationToken)
+    private async Task GarantirEmailNaoBanidoAsync(
+        string email,
+        CancellationToken cancellationToken
+    )
     {
         if (await emailBanidoRepository.EstaBanidoAsync(email, cancellationToken))
         {
-            throw new ForbiddenException("Este e-mail foi banido do Checkpoint e não pode ser usado.");
+            throw new ForbiddenException(
+                "Este e-mail foi banido do Checkpoint e não pode ser usado."
+            );
         }
     }
 
@@ -236,7 +262,9 @@ public class ContaService(
 
         if (novaSenha.Length < TamanhoMinimoSenha)
         {
-            throw new ValidationException($"A nova senha deve ter no mínimo {TamanhoMinimoSenha} caracteres.");
+            throw new ValidationException(
+                $"A nova senha deve ter no mínimo {TamanhoMinimoSenha} caracteres."
+            );
         }
     }
 
@@ -251,7 +279,9 @@ public class ContaService(
 
         if (limpo.Length > TamanhoMaximoEmail)
         {
-            throw new ValidationException($"O e-mail deve ter no máximo {TamanhoMaximoEmail} caracteres.");
+            throw new ValidationException(
+                $"O e-mail deve ter no máximo {TamanhoMaximoEmail} caracteres."
+            );
         }
 
         if (!ValidadorEmail.IsValid(limpo))

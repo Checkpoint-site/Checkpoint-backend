@@ -2,7 +2,10 @@ namespace Api.Extension;
 
 public static class ConexaoRedis
 {
-    public static IServiceCollection AddConexaoRedis(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddConexaoRedis(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
         var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION_STRING")
             ?? configuration.GetConnectionString("Redis")

@@ -4,5 +4,5 @@ public enum ResultadoRemocaoJogo
 {
     Removido = 1,
     PossuiVinculos = 2,
-    NaoEncontrado = 3
+    NaoEncontrado = 3,
 }

@@ -36,7 +36,8 @@ public class CatalogoService(
 
     public async Task<BuscaCatalogoResponseDto> BuscarAsync(
         BuscarCatalogoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var estrategia = buscaStrategyFactory.Criar(request.Tipo);
         var algoritmoEscolhido = algoritmoCuradoriaFactory.Criar(request.Algoritmo);
@@ -44,9 +45,13 @@ public class CatalogoService(
         estrategia.ValidarBusca(request.JogoBuscado);
 
         var jogoBuscadoLimpo = request.JogoBuscado.Trim();
-        var chaveCache = $"catalogo:busca:{estrategia.ChaveExibicao}:{jogoBuscadoLimpo.ToLowerInvariant()}:{algoritmoEscolhido.ChaveExibicao}";
+        var chaveCache =
+            $"catalogo:busca:{estrategia.ChaveExibicao}:{jogoBuscadoLimpo.ToLowerInvariant()}:{algoritmoEscolhido.ChaveExibicao}";
 
-        var emCache = await cacheService.ObterAsync<BuscaCatalogoResponseDto>(chaveCache, cancellationToken);
+        var emCache = await cacheService.ObterAsync<BuscaCatalogoResponseDto>(
+            chaveCache,
+            cancellationToken
+        );
         if (emCache is not null)
         {
             return emCache;
@@ -55,17 +60,23 @@ public class CatalogoService(
         var comandoBusca = new BuscarCandidatosLocaisCommandDto
         {
             TipoBusca = estrategia.TipoBusca,
-            JogoBuscado = jogoBuscadoLimpo
+            JogoBuscado = jogoBuscadoLimpo,
         };
 
-        var candidatosLocais = await catalogoRepository.BuscarCandidatosLocaisAsync(comandoBusca, cancellationToken);
+        var candidatosLocais = await catalogoRepository.BuscarCandidatosLocaisAsync(
+            comandoBusca,
+            cancellationToken
+        );
 
         var todosCandidatos = candidatosLocais
             .GroupBy(j => j.SteamAppId)
             .Select(g => g.First())
             .ToDictionary(j => j.SteamAppId);
 
-        var correspondenciasLocais = estrategia.FiltrarCandidatos(todosCandidatos.Values, jogoBuscadoLimpo);
+        var correspondenciasLocais = estrategia.FiltrarCandidatos(
+            todosCandidatos.Values,
+            jogoBuscadoLimpo
+        );
         HashSet<int> steamIdsRetornadosPelaBusca = [];
 
         if (correspondenciasLocais.Count < MinimoCandidatosLocais)
@@ -75,17 +86,23 @@ public class CatalogoService(
                 estrategia.TipoBusca,
                 todosCandidatos,
                 temFallbackLocal: correspondenciasLocais.Count > 0,
-                cancellationToken);
+                cancellationToken
+            );
         }
 
-        var filtrados = estrategia.FiltrarCandidatos(todosCandidatos.Values, jogoBuscadoLimpo).ToList();
+        var filtrados = estrategia
+            .FiltrarCandidatos(todosCandidatos.Values, jogoBuscadoLimpo)
+            .ToList();
 
         if (estrategia.TipoBusca == TipoBuscaCatalogo.Nome && steamIdsRetornadosPelaBusca.Count > 0)
         {
             var idsJaIncluidos = filtrados.Select(f => f.Jogo.SteamAppId).ToHashSet();
             foreach (var steamId in steamIdsRetornadosPelaBusca)
             {
-                if (!idsJaIncluidos.Contains(steamId) && todosCandidatos.TryGetValue(steamId, out var jogoHidratado))
+                if (
+                    !idsJaIncluidos.Contains(steamId)
+                    && todosCandidatos.TryGetValue(steamId, out var jogoHidratado)
+                )
                 {
                     filtrados.Add((jogoHidratado, 0.6));
                 }
@@ -93,9 +110,14 @@ public class CatalogoService(
         }
 
         var jogosFiltrados = filtrados.Select(f => f.Jogo).ToList();
-        var precisaOfertasAoVivo = algoritmoEscolhido.TipoAlgoritmo == TipoAlgoritmoCuradoria.CustoBeneficio;
+        var precisaOfertasAoVivo =
+            algoritmoEscolhido.TipoAlgoritmo == TipoAlgoritmoCuradoria.CustoBeneficio;
 
-        var contexto = await MontarContextoCuradoriaAsync(jogosFiltrados, precisaOfertasAoVivo, cancellationToken);
+        var contexto = await MontarContextoCuradoriaAsync(
+            jogosFiltrados,
+            precisaOfertasAoVivo,
+            cancellationToken
+        );
         var ordenados = algoritmoEscolhido.Ordenar(filtrados, contexto);
 
         var resposta = new BuscaCatalogoResponseDto
@@ -104,7 +126,7 @@ public class CatalogoService(
             JogoBuscado = jogoBuscadoLimpo,
             AlgoritmoAplicado = algoritmoEscolhido.ChaveExibicao,
             TotalResultados = ordenados.Count,
-            Itens = ordenados.Select(CatalogoMapper.ToResumoResponse).ToList()
+            Itens = ordenados.Select(CatalogoMapper.ToResumoResponse).ToList(),
         };
 
         if (resposta.TotalResultados > 0)
@@ -117,19 +139,28 @@ public class CatalogoService(
 
     public async Task<DestaquesCatalogoResponseDto> ObterDestaquesAsync(
         ObterDestaquesCatalogoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var algoritmoEscolhido = algoritmoCuradoriaFactory.Criar(request.Algoritmo);
         const string chaveDestaquesBrutos = "catalogo:destaques:steam";
 
-        var destaquesSteam = await cacheService.ObterAsync<DestaquesSteamDto>(chaveDestaquesBrutos, cancellationToken);
+        var destaquesSteam = await cacheService.ObterAsync<DestaquesSteamDto>(
+            chaveDestaquesBrutos,
+            cancellationToken
+        );
         if (destaquesSteam is null)
         {
             destaquesSteam = await steamStoreService.ObterDestaquesAsync(cancellationToken);
-            await cacheService.SalvarAsync(chaveDestaquesBrutos, destaquesSteam, TtlDestaques, cancellationToken);
+            await cacheService.SalvarAsync(
+                chaveDestaquesBrutos,
+                destaquesSteam,
+                TtlDestaques,
+                cancellationToken
+            );
 
-            var itensComPreco = destaquesSteam.MaisVendidos
-                .Concat(destaquesSteam.Lancamentos)
+            var itensComPreco = destaquesSteam
+                .MaisVendidos.Concat(destaquesSteam.Lancamentos)
                 .Concat(destaquesSteam.OfertasEspeciais)
                 .Concat(destaquesSteam.EmBreve)
                 .GroupBy(i => i.SteamAppId)
@@ -144,25 +175,30 @@ public class CatalogoService(
                     PrecoOriginalCentavos = item.PrecoOriginalCentavos,
                     PrecoFinalCentavos = item.PrecoFinalCentavos,
                     PercentualDesconto = item.PercentualDesconto,
-                    ConsultadoEm = DateTime.UtcNow
+                    ConsultadoEm = DateTime.UtcNow,
                 };
 
-                await cacheService.SalvarAsync(ObterChaveOferta(item.SteamAppId), oferta, TtlOfertaTemporaria, cancellationToken);
+                await cacheService.SalvarAsync(
+                    ObterChaveOferta(item.SteamAppId),
+                    oferta,
+                    TtlOfertaTemporaria,
+                    cancellationToken
+                );
             }
         }
 
-        var todosItensVitrine = destaquesSteam.MaisVendidos
-            .Concat(destaquesSteam.Lancamentos)
+        var todosItensVitrine = destaquesSteam
+            .MaisVendidos.Concat(destaquesSteam.Lancamentos)
             .Concat(destaquesSteam.OfertasEspeciais)
             .Concat(destaquesSteam.EmBreve)
             .ToList();
 
-        var todosSteamIds = todosItensVitrine
-            .Select(i => i.SteamAppId)
-            .Distinct()
-            .ToList();
+        var todosSteamIds = todosItensVitrine.Select(i => i.SteamAppId).Distinct().ToList();
 
-        var jogosLocais = await catalogoRepository.ObterPorSteamAppIdsAsync(todosSteamIds, cancellationToken);
+        var jogosLocais = await catalogoRepository.ObterPorSteamAppIdsAsync(
+            todosSteamIds,
+            cancellationToken
+        );
         var mapaPorSteamId = jogosLocais.ToDictionary(j => j.SteamAppId);
 
         var ofertasVitrine = todosItensVitrine
@@ -178,11 +214,16 @@ public class CatalogoService(
                         Gratuito = item.Gratuito,
                         PrecoOriginalCentavos = item.PrecoOriginalCentavos,
                         PrecoFinalCentavos = item.PrecoFinalCentavos,
-                        PercentualDesconto = item.PercentualDesconto
+                        PercentualDesconto = item.PercentualDesconto,
                     };
-                });
+                }
+            );
 
-        var contextoBase = await MontarContextoCuradoriaAsync(jogosLocais, hidratarOfertasExpiradas: false, cancellationToken);
+        var contextoBase = await MontarContextoCuradoriaAsync(
+            jogosLocais,
+            hidratarOfertasExpiradas: false,
+            cancellationToken
+        );
         var ofertasMescladas = new Dictionary<int, OfertaJogoSteamDto>(ofertasVitrine);
         foreach (var kv in contextoBase.OfertasPorSteamAppId)
         {
@@ -194,27 +235,57 @@ public class CatalogoService(
         return new DestaquesCatalogoResponseDto
         {
             AlgoritmoAplicado = algoritmoEscolhido.ChaveExibicao,
-            MaisVendidos = OrdenarVitrine(destaquesSteam.MaisVendidos, mapaPorSteamId, algoritmoEscolhido, contexto),
-            Lancamentos = OrdenarVitrine(destaquesSteam.Lancamentos, mapaPorSteamId, algoritmoEscolhido, contexto),
-            OfertasEspeciais = OrdenarVitrine(destaquesSteam.OfertasEspeciais, mapaPorSteamId, algoritmoEscolhido, contexto),
-            EmBreve = OrdenarVitrine(destaquesSteam.EmBreve, mapaPorSteamId, algoritmoEscolhido, contexto)
+            MaisVendidos = OrdenarVitrine(
+                destaquesSteam.MaisVendidos,
+                mapaPorSteamId,
+                algoritmoEscolhido,
+                contexto
+            ),
+            Lancamentos = OrdenarVitrine(
+                destaquesSteam.Lancamentos,
+                mapaPorSteamId,
+                algoritmoEscolhido,
+                contexto
+            ),
+            OfertasEspeciais = OrdenarVitrine(
+                destaquesSteam.OfertasEspeciais,
+                mapaPorSteamId,
+                algoritmoEscolhido,
+                contexto
+            ),
+            EmBreve = OrdenarVitrine(
+                destaquesSteam.EmBreve,
+                mapaPorSteamId,
+                algoritmoEscolhido,
+                contexto
+            ),
         };
     }
 
     public async Task<JogoDetalhesResponseDto> ObterDetalhesPorSteamAppIdAsync(
         ObterDetalhesJogoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (request.SteamAppId <= 0)
         {
-            throw new ValidationException("O identificador SteamAppId deve ser um número positivo.");
+            throw new ValidationException(
+                "O identificador SteamAppId deve ser um número positivo."
+            );
         }
 
         var steamAppId = request.SteamAppId;
-        var jogoLocal = await catalogoRepository.ObterPorSteamAppIdAsync(steamAppId, cancellationToken);
-        var ofertaTemporaria = await cacheService.ObterAsync<OfertaJogoSteamDto>(ObterChaveOferta(steamAppId), cancellationToken);
+        var jogoLocal = await catalogoRepository.ObterPorSteamAppIdAsync(
+            steamAppId,
+            cancellationToken
+        );
+        var ofertaTemporaria = await cacheService.ObterAsync<OfertaJogoSteamDto>(
+            ObterChaveOferta(steamAppId),
+            cancellationToken
+        );
 
-        var precisaSincronizarFixos = jogoLocal is null
+        var precisaSincronizarFixos =
+            jogoLocal is null
             || (DateTime.UtcNow - jogoLocal.SincronizadoEm) > ValidadeMetadadosFixosSql;
         var precisaAtualizarOferta = ofertaTemporaria is null;
 
@@ -222,23 +293,36 @@ public class CatalogoService(
         {
             try
             {
-                var detalhesSteam = await steamStoreService.ObterDetalhesJogoAsync(steamAppId, cancellationToken);
+                var detalhesSteam = await steamStoreService.ObterDetalhesJogoAsync(
+                    steamAppId,
+                    cancellationToken
+                );
                 if (detalhesSteam is null)
                 {
                     if (jogoLocal is null)
                     {
-                        throw new NotFoundException($"Jogo com SteamAppId {steamAppId} não foi encontrado na Steam.");
+                        throw new NotFoundException(
+                            $"Jogo com SteamAppId {steamAppId} não foi encontrado na Steam."
+                        );
                     }
                 }
                 else
                 {
                     if (precisaSincronizarFixos || jogoLocal is null)
                     {
-                        jogoLocal = await catalogoRepository.SalvarOuAtualizarAsync(detalhesSteam, cancellationToken);
+                        jogoLocal = await catalogoRepository.SalvarOuAtualizarAsync(
+                            detalhesSteam,
+                            cancellationToken
+                        );
                     }
 
                     ofertaTemporaria = ExtrairOfertaTemporaria(detalhesSteam);
-                    await cacheService.SalvarAsync(ObterChaveOferta(steamAppId), ofertaTemporaria, TtlOfertaTemporaria, cancellationToken);
+                    await cacheService.SalvarAsync(
+                        ObterChaveOferta(steamAppId),
+                        ofertaTemporaria,
+                        TtlOfertaTemporaria,
+                        cancellationToken
+                    );
                 }
             }
             catch (IntegrationException) when (jogoLocal is not null)
@@ -252,17 +336,30 @@ public class CatalogoService(
             throw new NotFoundException($"Jogo com SteamAppId {steamAppId} não foi encontrado.");
         }
 
-        var logger = await loggerRepository.ObterJogoLoggerAsync(jogoLocal.IdJogo, cancellationToken);
+        var logger = await loggerRepository.ObterJogoLoggerAsync(
+            jogoLocal.IdJogo,
+            cancellationToken
+        );
         var distribuicao = postRepository is not null
-            ? await postRepository.ObterDistribuicaoFogueirasJogoAsync(jogoLocal.IdJogo, cancellationToken)
+            ? await postRepository.ObterDistribuicaoFogueirasJogoAsync(
+                jogoLocal.IdJogo,
+                cancellationToken
+            )
             : null;
         var relacionados = await ObterJogosRelacionadosInternoAsync(jogoLocal, cancellationToken);
 
-        return CatalogoMapper.ToDetalhesResponse(jogoLocal, logger, ofertaTemporaria, distribuicao, relacionados);
+        return CatalogoMapper.ToDetalhesResponse(
+            jogoLocal,
+            logger,
+            ofertaTemporaria,
+            distribuicao,
+            relacionados
+        );
     }
 
     public async Task<TendenciasGenerosResponseDto> ObterTendenciasGenerosAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var loggers = await loggerRepository.ObterGeneroLoggersAsync(cancellationToken);
         var mapaGeneros = loggers.ToDictionary(g => g.Genero);
@@ -280,29 +377,30 @@ public class CatalogoService(
                     PresencaPretendeJogar = logger?.PresencaPretendeJogar ?? 0UL,
                     PresencaPost = logger?.PresencaPost ?? 0UL,
                     PresencaComentario = logger?.PresencaComentario ?? 0UL,
-                    QuantidadeCurtida = logger?.QuantidadeCurtida ?? 0UL
+                    QuantidadeCurtida = logger?.QuantidadeCurtida ?? 0UL,
                 };
             })
             .OrderByDescending(i => i.Pontuacao)
             .ThenBy(i => i.Genero)
             .ToList();
 
-        return new TendenciasGenerosResponseDto
-        {
-            Generos = itens
-        };
+        return new TendenciasGenerosResponseDto { Generos = itens };
     }
 
     public async Task<IReadOnlyList<UsuarioPopularResponseDto>> ObterUsuariosPopularesAsync(
         ObterUsuariosPopularesRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (request.Limite <= 0 || request.Limite > 50)
         {
             throw new ValidationException("O limite deve estar entre 1 e 50 usuários.");
         }
 
-        var populares = await loggerRepository.ObterUsuariosPopularesAsync(request.Limite, cancellationToken);
+        var populares = await loggerRepository.ObterUsuariosPopularesAsync(
+            request.Limite,
+            cancellationToken
+        );
 
         return populares
             .Select(u =>
@@ -314,7 +412,8 @@ public class CatalogoService(
                     u.PresencaComentario,
                     u.PresencaFavoritos,
                     u.PossuiFotoPerfil,
-                    u.UltimaAtividade);
+                    u.UltimaAtividade
+                );
 
                 return new UsuarioPopularResponseDto
                 {
@@ -328,7 +427,7 @@ public class CatalogoService(
                     CurtidasRecebidas = u.CurtidasRecebidas,
                     QuantidadeSeguidores = u.QuantidadeSeguidores,
                     PossuiFotoPerfil = u.PossuiFotoPerfil,
-                    UltimosRelatos = u.UltimosRelatos
+                    UltimosRelatos = u.UltimosRelatos,
                 };
             })
             .OrderByDescending(u => u.PontuacaoPopularidade)
@@ -338,7 +437,8 @@ public class CatalogoService(
 
     public async Task<DescobertaCatalogoResponseDto> ObterJogosAleatoriosAsync(
         ObterJogosAleatoriosRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (request.Limite <= 0 || request.Limite > 50)
         {
@@ -348,7 +448,12 @@ public class CatalogoService(
         var algoritmoEscolhido = algoritmoCuradoriaFactory.Criar(request.Algoritmo);
         var jogosLocais = request.ForcarFallbackSteam
             ? []
-            : (await catalogoRepository.ListarCatalogoLocalAsync(Math.Max(60, request.Limite * 2), cancellationToken)).ToList();
+            : (
+                await catalogoRepository.ListarCatalogoLocalAsync(
+                    Math.Max(60, request.Limite * 2),
+                    cancellationToken
+                )
+            ).ToList();
 
         var candidatos = new List<(JogoCatalogoRespostDto Jogo, double PesoRelevancia)>();
         var ofertasFallback = new Dictionary<int, OfertaJogoSteamDto>();
@@ -365,7 +470,8 @@ public class CatalogoService(
                 catalogoRepository,
                 steamStoreService,
                 cacheService,
-                cancellationToken);
+                cancellationToken
+            );
 
             foreach (var item in poolSteam)
             {
@@ -388,7 +494,8 @@ public class CatalogoService(
                 candidatos.AddRange(
                     poolSteam
                         .Where(p => !steamIdsLocais.Contains(p.Jogo.SteamAppId))
-                        .Select(p => (p.Jogo, p.PesoRelevanciaFonte)));
+                        .Select(p => (p.Jogo, p.PesoRelevanciaFonte))
+                );
             }
         }
 
@@ -396,7 +503,8 @@ public class CatalogoService(
         var contextoBase = await MontarContextoCuradoriaAsync(
             todosJogos.Where(j => j.IdJogo > 0).ToList(),
             hidratarOfertasExpiradas: false,
-            cancellationToken);
+            cancellationToken
+        );
 
         var ofertasMescladas = new Dictionary<int, OfertaJogoSteamDto>(ofertasFallback);
         foreach (var kv in contextoBase.OfertasPorSteamAppId)
@@ -416,32 +524,37 @@ public class CatalogoService(
             OrigemDados = origemDados,
             AlgoritmoAplicado = algoritmoEscolhido.ChaveExibicao,
             TotalResultados = selecionados.Count,
-            Itens = selecionados
+            Itens = selecionados,
         };
     }
 
-    internal static OfertaJogoSteamDto ExtrairOfertaTemporaria(DetalhesJogoSteamDto detalhes) => new()
-    {
-        SteamAppId = detalhes.SteamAppId,
-        Gratuito = detalhes.Gratuito,
-        PrecoOriginalCentavos = detalhes.PrecoOriginalCentavos,
-        PrecoFinalCentavos = detalhes.PrecoFinalCentavos,
-        PercentualDesconto = detalhes.PercentualDesconto,
-        ConsultadoEm = DateTime.UtcNow
-    };
+    internal static OfertaJogoSteamDto ExtrairOfertaTemporaria(DetalhesJogoSteamDto detalhes) =>
+        new()
+        {
+            SteamAppId = detalhes.SteamAppId,
+            Gratuito = detalhes.Gratuito,
+            PrecoOriginalCentavos = detalhes.PrecoOriginalCentavos,
+            PrecoFinalCentavos = detalhes.PrecoFinalCentavos,
+            PercentualDesconto = detalhes.PercentualDesconto,
+            ConsultadoEm = DateTime.UtcNow,
+        };
 
     private async Task<HashSet<int>> HidratarCandidatosDaSteamAsync(
         string jogoBuscado,
         TipoBuscaCatalogo tipoBusca,
         Dictionary<int, JogoCatalogoRespostDto> todosCandidatos,
         bool temFallbackLocal,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var idsEncontrados = new HashSet<int>();
 
         try
         {
-            var itensSteam = await steamStoreService.BuscarJogosAsync(jogoBuscado, cancellationToken);
+            var itensSteam = await steamStoreService.BuscarJogosAsync(
+                jogoBuscado,
+                cancellationToken
+            );
             foreach (var item in itensSteam)
             {
                 idsEncontrados.Add(item.SteamAppId);
@@ -452,20 +565,20 @@ public class CatalogoService(
                 .Select(i => i.SteamAppId)
                 .ToList();
 
-            if (tipoBusca == TipoBuscaCatalogo.Ano && idsParaHidratar.Count < MaximoHidratacoesSteamPorBusca)
+            if (
+                tipoBusca == TipoBuscaCatalogo.Ano
+                && idsParaHidratar.Count < MaximoHidratacoesSteamPorBusca
+            )
             {
                 var destaques = await steamStoreService.ObterDestaquesAsync(cancellationToken);
-                var idsVitrine = destaques.Lancamentos
-                    .Concat(destaques.MaisVendidos)
+                var idsVitrine = destaques
+                    .Lancamentos.Concat(destaques.MaisVendidos)
                     .Select(i => i.SteamAppId)
                     .Where(id => !todosCandidatos.ContainsKey(id) && !idsParaHidratar.Contains(id));
                 idsParaHidratar.AddRange(idsVitrine);
             }
 
-            var loteIds = idsParaHidratar
-                .Distinct()
-                .Take(MaximoHidratacoesSteamPorBusca)
-                .ToList();
+            var loteIds = idsParaHidratar.Distinct().Take(MaximoHidratacoesSteamPorBusca).ToList();
 
             var tarefasDetalhes = loteIds
                 .Select(appId => steamStoreService.ObterDetalhesJogoAsync(appId, cancellationToken))
@@ -477,11 +590,19 @@ public class CatalogoService(
             {
                 if (detalhes is not null)
                 {
-                    var salvo = await catalogoRepository.SalvarOuAtualizarAsync(detalhes, cancellationToken);
+                    var salvo = await catalogoRepository.SalvarOuAtualizarAsync(
+                        detalhes,
+                        cancellationToken
+                    );
                     todosCandidatos[salvo.SteamAppId] = salvo;
 
                     var oferta = ExtrairOfertaTemporaria(detalhes);
-                    await cacheService.SalvarAsync(ObterChaveOferta(detalhes.SteamAppId), oferta, TtlOfertaTemporaria, cancellationToken);
+                    await cacheService.SalvarAsync(
+                        ObterChaveOferta(detalhes.SteamAppId),
+                        oferta,
+                        TtlOfertaTemporaria,
+                        cancellationToken
+                    );
                 }
             }
         }
@@ -496,10 +617,14 @@ public class CatalogoService(
     private async Task<ContextoCuradoria> MontarContextoCuradoriaAsync(
         IReadOnlyList<JogoCatalogoRespostDto> jogos,
         bool hidratarOfertasExpiradas,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var idsJogos = jogos.Select(j => j.IdJogo).Distinct().ToList();
-        var jogoLoggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(idsJogos, cancellationToken);
+        var jogoLoggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(
+            idsJogos,
+            cancellationToken
+        );
         var generoLoggers = await loggerRepository.ObterGeneroLoggersAsync(cancellationToken);
 
         var ofertas = new Dictionary<int, OfertaJogoSteamDto>();
@@ -507,23 +632,39 @@ public class CatalogoService(
 
         foreach (var jogo in jogos)
         {
-            var ofertaCache = await cacheService.ObterAsync<OfertaJogoSteamDto>(ObterChaveOferta(jogo.SteamAppId), cancellationToken);
+            var ofertaCache = await cacheService.ObterAsync<OfertaJogoSteamDto>(
+                ObterChaveOferta(jogo.SteamAppId),
+                cancellationToken
+            );
             if (ofertaCache is not null)
             {
                 ofertas[jogo.SteamAppId] = ofertaCache;
                 continue;
             }
 
-            if (hidratarOfertasExpiradas && !jogo.Gratuito && !jogo.EmBreve && atualizacoesRealizadas < MaximoHidratacoesSteamPorBusca)
+            if (
+                hidratarOfertasExpiradas
+                && !jogo.Gratuito
+                && !jogo.EmBreve
+                && atualizacoesRealizadas < MaximoHidratacoesSteamPorBusca
+            )
             {
                 try
                 {
                     atualizacoesRealizadas++;
-                    var detalhes = await steamStoreService.ObterDetalhesJogoAsync(jogo.SteamAppId, cancellationToken);
+                    var detalhes = await steamStoreService.ObterDetalhesJogoAsync(
+                        jogo.SteamAppId,
+                        cancellationToken
+                    );
                     if (detalhes is not null)
                     {
                         var novaOferta = ExtrairOfertaTemporaria(detalhes);
-                        await cacheService.SalvarAsync(ObterChaveOferta(jogo.SteamAppId), novaOferta, TtlOfertaTemporaria, cancellationToken);
+                        await cacheService.SalvarAsync(
+                            ObterChaveOferta(jogo.SteamAppId),
+                            novaOferta,
+                            TtlOfertaTemporaria,
+                            cancellationToken
+                        );
                         ofertas[jogo.SteamAppId] = novaOferta;
                     }
                 }
@@ -542,11 +683,13 @@ public class CatalogoService(
             GeneroLoggers = generoLoggers.ToDictionary(g => g.Genero),
             OfertasPorSteamAppId = ofertas,
             CalorRecentePorJogo = sinaisRecentes.PorJogo,
-            CalorRecentePorGenero = sinaisRecentes.ObterPorGenero()
+            CalorRecentePorGenero = sinaisRecentes.ObterPorGenero(),
         };
     }
 
-    private async Task<CalorEngajamentoUtil.SinaisRecentes> CarregarSinaisRecentesAsync(CancellationToken cancellationToken)
+    private async Task<CalorEngajamentoUtil.SinaisRecentes> CarregarSinaisRecentesAsync(
+        CancellationToken cancellationToken
+    )
     {
         if (recomendacaoRepository is null)
         {
@@ -555,7 +698,12 @@ public class CatalogoService(
 
         try
         {
-            return await CalorEngajamentoUtil.CarregarAsync(recomendacaoRepository, catalogoRepository, cacheService, cancellationToken);
+            return await CalorEngajamentoUtil.CarregarAsync(
+                recomendacaoRepository,
+                catalogoRepository,
+                cacheService,
+                cancellationToken
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -567,7 +715,8 @@ public class CatalogoService(
         IReadOnlyList<ItemDestaqueSteamDto> itens,
         IReadOnlyDictionary<int, JogoCatalogoRespostDto> mapaJogosLocais,
         AlgoritmoCuradoriaCatalogo algoritmo,
-        ContextoCuradoria contexto)
+        ContextoCuradoria contexto
+    )
     {
         return itens
             .Select(item =>
@@ -576,7 +725,12 @@ public class CatalogoService(
                 {
                     var score = algoritmo.CalcularPontuacao(jogoLocal, 1.0, contexto);
                     var loggerLocal = contexto.ObterJogoLogger(jogoLocal.IdJogo);
-                    return CatalogoMapper.ToItemVitrineResponse(item, score, jogoLocal, loggerLocal);
+                    return CatalogoMapper.ToItemVitrineResponse(
+                        item,
+                        score,
+                        jogoLocal,
+                        loggerLocal
+                    );
                 }
 
                 var jogoTemporario = new JogoCatalogoRespostDto
@@ -589,7 +743,7 @@ public class CatalogoService(
                     Desenvolvedora = "Steam",
                     Publicadora = "Steam",
                     Generos = [],
-                    Gratuito = item.Gratuito
+                    Gratuito = item.Gratuito,
                 };
 
                 var scoreEstimado = algoritmo.CalcularPontuacao(jogoTemporario, 1.0, contexto);
@@ -606,16 +760,22 @@ public class CatalogoService(
     /// </summary>
     private async Task<IReadOnlyList<JogoResumoResponseDto>> ObterJogosRelacionadosInternoAsync(
         JogoCatalogoRespostDto jogoBase,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var candidatos = await catalogoRepository.ListarCatalogoLocalAsync(150, cancellationToken);
-        var outros = candidatos.Where(j => j.IdJogo != jogoBase.IdJogo && j.SteamAppId != jogoBase.SteamAppId).ToList();
+        var outros = candidatos
+            .Where(j => j.IdJogo != jogoBase.IdJogo && j.SteamAppId != jogoBase.SteamAppId)
+            .ToList();
         if (outros.Count == 0)
         {
             return [];
         }
 
-        var loggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(outros.Select(j => j.IdJogo), cancellationToken);
+        var loggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(
+            outros.Select(j => j.IdJogo),
+            cancellationToken
+        );
         var contexto = new ContextoCuradoria { JogoLoggersPorJogo = loggers };
 
         var selecionados = outros
@@ -636,8 +796,16 @@ public class CatalogoService(
             {
                 loggers.TryGetValue(x.Jogo.IdJogo, out var logger);
                 var media = ContextoCuradoria.CalcularMediaFogueiras(logger);
-                var total = logger is { TotalAvaliacoes: > 0 } ? (int)logger.TotalAvaliacoes : x.Jogo.TotalAvaliacoes;
-                return CatalogoMapper.ToResumoResponse(x.Jogo, x.Pontuacao * 100.0, media, oferta: null, totalAvaliacoesOverride: total);
+                var total = logger is { TotalAvaliacoes: > 0 }
+                    ? (int)logger.TotalAvaliacoes
+                    : x.Jogo.TotalAvaliacoes;
+                return CatalogoMapper.ToResumoResponse(
+                    x.Jogo,
+                    x.Pontuacao * 100.0,
+                    media,
+                    oferta: null,
+                    totalAvaliacoesOverride: total
+                );
             })
             .ToList();
     }
@@ -645,12 +813,14 @@ public class CatalogoService(
     internal static double CalcularSimilaridadeConteudo(
         JogoCatalogoRespostDto jogoBase,
         JogoCatalogoRespostDto candidato,
-        ContextoCuradoria contexto)
+        ContextoCuradoria contexto
+    )
     {
         var generosBase = jogoBase.Generos.ToHashSet();
         var generosCandidato = candidato.Generos.ToHashSet();
         var uniao = generosBase.Union(generosCandidato).Count();
-        var jaccard = uniao > 0 ? (double)generosBase.Intersect(generosCandidato).Count() / uniao : 0.0;
+        var jaccard =
+            uniao > 0 ? (double)generosBase.Intersect(generosCandidato).Count() / uniao : 0.0;
 
         var mesmaDesenvolvedora = MesmoEstudio(jogoBase.Desenvolvedora, candidato.Desenvolvedora);
         var mesmaPublicadora = MesmoEstudio(jogoBase.Publicadora, candidato.Publicadora);
@@ -660,18 +830,20 @@ public class CatalogoService(
             return 0.0;
         }
 
-        var proximidadeLancamento = jogoBase.AnoLancamento is { } anoBase && candidato.AnoLancamento is { } anoCandidato
-            ? Math.Max(0.0, 1.0 - (Math.Abs(anoBase - anoCandidato) / 10.0))
-            : 0.0;
+        var proximidadeLancamento =
+            jogoBase.AnoLancamento is { } anoBase && candidato.AnoLancamento is { } anoCandidato
+                ? Math.Max(0.0, 1.0 - (Math.Abs(anoBase - anoCandidato) / 10.0))
+                : 0.0;
 
-        var qualidade = (contexto.CalcularMediaBayesianaJogo(candidato.IdJogo) / 5.0 * 0.6)
-                      + ((candidato.NotaMetacritic ?? 70) / 100.0 * 0.4);
+        var qualidade =
+            (contexto.CalcularMediaBayesianaJogo(candidato.IdJogo) / 5.0 * 0.6)
+            + ((candidato.NotaMetacritic ?? 70) / 100.0 * 0.4);
 
         return (jaccard * 0.50)
-             + (mesmaDesenvolvedora ? 0.20 : 0.0)
-             + (mesmaPublicadora ? 0.05 : 0.0)
-             + (proximidadeLancamento * 0.05)
-             + (qualidade * 0.20);
+            + (mesmaDesenvolvedora ? 0.20 : 0.0)
+            + (mesmaPublicadora ? 0.05 : 0.0)
+            + (proximidadeLancamento * 0.05)
+            + (qualidade * 0.20);
     }
 
     private static bool MesmoEstudio(string? a, string? b)

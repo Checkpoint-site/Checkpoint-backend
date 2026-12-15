@@ -65,7 +65,9 @@ public static class InjecaoDependencia
         }
 
         services.AddHttpClient<ISteamStoreService, SteamStoreService>(ConfigurarClienteSteam);
-        services.AddHttpClient<ISteamClassificacaoAppService, SteamStoreService>(ConfigurarClienteSteam);
+        services.AddHttpClient<ISteamClassificacaoAppService, SteamStoreService>(
+            ConfigurarClienteSteam
+        );
 
         services.AddScoped<EstrategiaBuscaCatalogo, BuscaPorNomeStrategy>();
         services.AddScoped<EstrategiaBuscaCatalogo, BuscaPorAnoStrategy>();

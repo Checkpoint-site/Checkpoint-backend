@@ -11,10 +11,11 @@ public class LimpezaCatalogoRepository(ApplicationDbContext context) : ILimpezaC
     public async Task<IReadOnlyList<JogoVerificacaoLimpezaDto>> ListarLoteAsync(
         int aPartirDeIdJogo,
         int tamanhoLote,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Jogos
-            .AsNoTracking()
+        return await context
+            .Jogos.AsNoTracking()
             .Where(j => j.IdJogo > aPartirDeIdJogo)
             .OrderBy(j => j.IdJogo)
             .Take(Math.Clamp(tamanhoLote, 1, 500))
@@ -22,39 +23,48 @@ public class LimpezaCatalogoRepository(ApplicationDbContext context) : ILimpezaC
             {
                 IdJogo = j.IdJogo,
                 SteamAppId = j.SteamAppId,
-                Nome = j.Nome
+                Nome = j.Nome,
             })
             .ToListAsync(cancellationToken);
     }
 
     public async Task<JogoVerificacaoLimpezaDto?> ObterPorSteamAppIdAsync(
         int steamAppId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Jogos
-            .AsNoTracking()
+        return await context
+            .Jogos.AsNoTracking()
             .Where(j => j.SteamAppId == steamAppId)
             .Select(j => new JogoVerificacaoLimpezaDto
             {
                 IdJogo = j.IdJogo,
                 SteamAppId = j.SteamAppId,
-                Nome = j.Nome
+                Nome = j.Nome,
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<bool> PossuiVinculosAsync(int idJogo, CancellationToken cancellationToken = default)
+    public async Task<bool> PossuiVinculosAsync(
+        int idJogo,
+        CancellationToken cancellationToken = default
+    )
     {
-        if (await context.Posts.AnyAsync(p => p.IdJogo == idJogo, cancellationToken) ||
-            await context.RegistrosDiario.AnyAsync(r => r.IdJogo == idJogo, cancellationToken) ||
-            await context.Favoritos.AnyAsync(f => f.JogoDestaquePerfilId == idJogo, cancellationToken))
+        if (
+            await context.Posts.AnyAsync(p => p.IdJogo == idJogo, cancellationToken)
+            || await context.RegistrosDiario.AnyAsync(r => r.IdJogo == idJogo, cancellationToken)
+            || await context.Favoritos.AnyAsync(
+                f => f.JogoDestaquePerfilId == idJogo,
+                cancellationToken
+            )
+        )
         {
             return true;
         }
 
         // As estantes guardam os IdJogo numa coluna JSON: a verificação é feita em memória.
-        var listasEstantes = await context.Catalogos
-            .AsNoTracking()
+        var listasEstantes = await context
+            .Catalogos.AsNoTracking()
             .Select(c => c.Jogos)
             .ToListAsync(cancellationToken);
 
@@ -63,9 +73,13 @@ public class LimpezaCatalogoRepository(ApplicationDbContext context) : ILimpezaC
 
     public async Task<ResultadoRemocaoJogo> RemoverSeSemVinculosAsync(
         int idJogo,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var jogo = await context.Jogos.FirstOrDefaultAsync(j => j.IdJogo == idJogo, cancellationToken);
+        var jogo = await context.Jogos.FirstOrDefaultAsync(
+            j => j.IdJogo == idJogo,
+            cancellationToken
+        );
         if (jogo is null)
         {
             return ResultadoRemocaoJogo.NaoEncontrado;

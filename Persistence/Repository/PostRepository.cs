@@ -14,24 +14,35 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
     public async Task<PostDetalheRespostDto?> ObterPorIdAsync(
         int idPost,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var item = await (
             from post in context.Posts.AsNoTracking()
             join usuario in context.Usuarios.AsNoTracking() on post.IdUsuario equals usuario.Id
             join jogo in context.Jogos.AsNoTracking() on post.IdJogo equals jogo.IdJogo
             where post.IdPost == idPost && !post.PostDeletado && !usuario.ContaDeletada
-            select new { Post = post, Usuario = usuario, Jogo = jogo })
-            .FirstOrDefaultAsync(cancellationToken);
+            select new
+            {
+                Post = post,
+                Usuario = usuario,
+                Jogo = jogo,
+            }
+        ).FirstOrDefaultAsync(cancellationToken);
 
         if (item is null)
         {
             return null;
         }
 
-        var curtido = idUsuarioAtual.HasValue && await context.CurtidasPosts
-            .AsNoTracking()
-            .AnyAsync(c => c.IdPost == idPost && c.IdUsuario == idUsuarioAtual.Value, cancellationToken);
+        var curtido =
+            idUsuarioAtual.HasValue
+            && await context
+                .CurtidasPosts.AsNoTracking()
+                .AnyAsync(
+                    c => c.IdPost == idPost && c.IdUsuario == idUsuarioAtual.Value,
+                    cancellationToken
+                );
 
         return MapearPostDetalhe(item.Post, item.Usuario, item.Jogo, curtido, idUsuarioAtual);
     }
@@ -39,7 +50,8 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
     public async Task<IReadOnlyList<PostDetalheRespostDto>> ListarRecentesAsync(
         int limite = 20,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var quantidade = Math.Clamp(limite, 1, 100);
 
@@ -49,41 +61,66 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             join jogo in context.Jogos.AsNoTracking() on post.IdJogo equals jogo.IdJogo
             where !post.PostDeletado && !usuario.ContaDeletada
             orderby post.DataCriacao descending
-            select new { Post = post, Usuario = usuario, Jogo = jogo })
+            select new
+            {
+                Post = post,
+                Usuario = usuario,
+                Jogo = jogo,
+            }
+        )
             .Take(quantidade)
             .ToListAsync(cancellationToken);
 
-        return await HidratarCurtidasEMapearAsync(itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(), idUsuarioAtual, cancellationToken);
+        return await HidratarCurtidasEMapearAsync(
+            itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(),
+            idUsuarioAtual,
+            cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorJogoAsync(
         int idJogo,
         string? ordenacao = null,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var query =
             from post in context.Posts.AsNoTracking()
             join usuario in context.Usuarios.AsNoTracking() on post.IdUsuario equals usuario.Id
             join jogo in context.Jogos.AsNoTracking() on post.IdJogo equals jogo.IdJogo
             where post.IdJogo == idJogo && !post.PostDeletado && !usuario.ContaDeletada
-            select new { Post = post, Usuario = usuario, Jogo = jogo };
+            select new
+            {
+                Post = post,
+                Usuario = usuario,
+                Jogo = jogo,
+            };
 
         query = ordenacao?.Trim().ToLowerInvariant() switch
         {
-            "curtidas" => query.OrderByDescending(x => x.Post.QuantidadeCurtidas).ThenByDescending(x => x.Post.DataCriacao),
-            "nota" => query.OrderByDescending(x => x.Post.Fogueiras).ThenByDescending(x => x.Post.DataCriacao),
-            _ => query.OrderByDescending(x => x.Post.DataCriacao)
+            "curtidas" => query
+                .OrderByDescending(x => x.Post.QuantidadeCurtidas)
+                .ThenByDescending(x => x.Post.DataCriacao),
+            "nota" => query
+                .OrderByDescending(x => x.Post.Fogueiras)
+                .ThenByDescending(x => x.Post.DataCriacao),
+            _ => query.OrderByDescending(x => x.Post.DataCriacao),
         };
 
         var itens = await query.Take(100).ToListAsync(cancellationToken);
-        return await HidratarCurtidasEMapearAsync(itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(), idUsuarioAtual, cancellationToken);
+        return await HidratarCurtidasEMapearAsync(
+            itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(),
+            idUsuarioAtual,
+            cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorUsuarioAsync(
         int idUsuario,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var itens = await (
             from post in context.Posts.AsNoTracking()
@@ -91,18 +128,37 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             join jogo in context.Jogos.AsNoTracking() on post.IdJogo equals jogo.IdJogo
             where post.IdUsuario == idUsuario && !post.PostDeletado && !usuario.ContaDeletada
             orderby post.DataCriacao descending
-            select new { Post = post, Usuario = usuario, Jogo = jogo })
+            select new
+            {
+                Post = post,
+                Usuario = usuario,
+                Jogo = jogo,
+            }
+        )
             .Take(100)
             .ToListAsync(cancellationToken);
 
-        return await HidratarCurtidasEMapearAsync(itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(), idUsuarioAtual, cancellationToken);
+        return await HidratarCurtidasEMapearAsync(
+            itens.Select(i => (i.Post, i.Usuario, i.Jogo)).ToList(),
+            idUsuarioAtual,
+            cancellationToken
+        );
     }
 
-    public async Task<(PostDetalheRespostDto Post, bool FoiCriadoNovo)> SalvarOuAtualizarDoUsuarioNoJogoAsync(
+    public async Task<(
+        PostDetalheRespostDto Post,
+        bool FoiCriadoNovo
+    )> SalvarOuAtualizarDoUsuarioNoJogoAsync(
         SalvarPostCommandDto command,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        if (double.IsNaN(command.Fogueiras) || double.IsInfinity(command.Fogueiras) || command.Fogueiras < 0.5 || command.Fogueiras > 5.0)
+        if (
+            double.IsNaN(command.Fogueiras)
+            || double.IsInfinity(command.Fogueiras)
+            || command.Fogueiras < 0.5
+            || command.Fogueiras > 5.0
+        )
         {
             throw new ValidationException("A nota de fogueiras deve estar entre 0.5 e 5.0.");
         }
@@ -115,12 +171,17 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         var conteudoLimpo = command.Conteudo.Trim();
         if (conteudoLimpo.Length > 4000)
         {
-            throw new ValidationException("O conteúdo da review deve ter no máximo 4000 caracteres.");
+            throw new ValidationException(
+                "O conteúdo da review deve ter no máximo 4000 caracteres."
+            );
         }
 
-        var usuario = await context.Usuarios
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == command.IdUsuario && !u.ContaDeletada, cancellationToken)
+        var usuario = await context
+            .Usuarios.AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.Id == command.IdUsuario && !u.ContaDeletada,
+                cancellationToken
+            )
             ?? throw new NotFoundException("Usuário autor não encontrado.");
 
         if (usuario.SuspensoAte.HasValue && usuario.SuspensoAte.Value > DateTime.UtcNow)
@@ -128,13 +189,15 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             throw new ForbiddenException("Contas suspensas não podem publicar ou editar reviews.");
         }
 
-        var jogo = await context.Jogos
-            .AsNoTracking()
+        var jogo = await context
+            .Jogos.AsNoTracking()
             .FirstOrDefaultAsync(j => j.IdJogo == command.IdJogo, cancellationToken)
             ?? throw new NotFoundException("Jogo não encontrado para publicação da review.");
 
-        var existente = await context.Posts
-            .Where(p => p.IdUsuario == command.IdUsuario && p.IdJogo == command.IdJogo && !p.PostDeletado)
+        var existente = await context
+            .Posts.Where(p =>
+                p.IdUsuario == command.IdUsuario && p.IdJogo == command.IdJogo && !p.PostDeletado
+            )
             .OrderByDescending(p => p.DataCriacao)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -168,7 +231,7 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
                 StatusJornada = command.StatusJornada,
                 Tags = tagsNormalizadas,
                 TemSpoiler = command.TemSpoiler,
-                DataCriacao = DateTime.UtcNow
+                DataCriacao = DateTime.UtcNow,
             };
 
             await context.Posts.AddAsync(existente, cancellationToken);
@@ -176,22 +239,30 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
 
         await context.SaveChangesAsync(cancellationToken);
 
-        var curtido = await context.CurtidasPosts
-            .AsNoTracking()
-            .AnyAsync(c => c.IdPost == existente.IdPost && c.IdUsuario == command.IdUsuario, cancellationToken);
+        var curtido = await context
+            .CurtidasPosts.AsNoTracking()
+            .AnyAsync(
+                c => c.IdPost == existente.IdPost && c.IdUsuario == command.IdUsuario,
+                cancellationToken
+            );
 
-        return (MapearPostDetalhe(existente, usuario, jogo, curtido, command.IdUsuario), criadoNovo);
+        return (
+            MapearPostDetalhe(existente, usuario, jogo, curtido, command.IdUsuario),
+            criadoNovo
+        );
     }
 
     public async Task<bool> ExcluirAsync(
         int idPost,
         int idUsuarioSolicitante,
         bool podeModerar = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var post = await context.Posts
-            .FirstOrDefaultAsync(p => p.IdPost == idPost && !p.PostDeletado, cancellationToken)
-            ?? throw new NotFoundException("Review não encontrada.");
+        var post = await context.Posts.FirstOrDefaultAsync(
+            p => p.IdPost == idPost && !p.PostDeletado,
+            cancellationToken
+        ) ?? throw new NotFoundException("Review não encontrada.");
 
         if (post.IdUsuario != idUsuarioSolicitante && !podeModerar)
         {
@@ -206,10 +277,13 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
 
     public async Task<bool> RemoverComentarioAsync(
         int idComentario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var comentario = await context.Comentarios
-            .FirstOrDefaultAsync(c => c.IdComentario == idComentario && !c.ComentarioDeletado, cancellationToken);
+        var comentario = await context.Comentarios.FirstOrDefaultAsync(
+            c => c.IdComentario == idComentario && !c.ComentarioDeletado,
+            cancellationToken
+        );
 
         if (comentario is null)
         {
@@ -218,13 +292,20 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
 
         comentario.ComentarioDeletado = true;
 
-        var post = await context.Posts
-            .FirstOrDefaultAsync(p => p.IdPost == comentario.IdPost, cancellationToken);
+        var post = await context.Posts.FirstOrDefaultAsync(
+            p => p.IdPost == comentario.IdPost,
+            cancellationToken
+        );
 
         if (post is not null)
         {
             post.QuantidadeComentarios = Math.Max(0, post.QuantidadeComentarios - 1);
-            await AtualizarLoggersComentarioAsync(post, comentario.IdUsuario, delta: -1, cancellationToken);
+            await AtualizarLoggersComentarioAsync(
+                post,
+                comentario.IdUsuario,
+                delta: -1,
+                cancellationToken
+            );
         }
 
         await context.SaveChangesAsync(cancellationToken);
@@ -234,26 +315,33 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
     public async Task<ResultadoCurtidaRespostDto> AlternarCurtidaPostAsync(
         int idPost,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var post = await context.Posts
-            .FirstOrDefaultAsync(p => p.IdPost == idPost && !p.PostDeletado, cancellationToken)
-            ?? throw new NotFoundException("Review não encontrada.");
+        var post = await context.Posts.FirstOrDefaultAsync(
+            p => p.IdPost == idPost && !p.PostDeletado,
+            cancellationToken
+        ) ?? throw new NotFoundException("Review não encontrada.");
 
-        var curtidaExistente = await context.CurtidasPosts
-            .FirstOrDefaultAsync(c => c.IdPost == idPost && c.IdUsuario == idUsuario, cancellationToken);
+        var curtidaExistente = await context.CurtidasPosts.FirstOrDefaultAsync(
+            c => c.IdPost == idPost && c.IdUsuario == idUsuario,
+            cancellationToken
+        );
 
         bool agoraCurtido;
         int delta;
 
         if (curtidaExistente is null)
         {
-            await context.CurtidasPosts.AddAsync(new CurtidaPost
-            {
-                IdPost = idPost,
-                IdUsuario = idUsuario,
-                DataCriacao = DateTime.UtcNow
-            }, cancellationToken);
+            await context.CurtidasPosts.AddAsync(
+                new CurtidaPost
+                {
+                    IdPost = idPost,
+                    IdUsuario = idUsuario,
+                    DataCriacao = DateTime.UtcNow,
+                },
+                cancellationToken
+            );
 
             post.QuantidadeCurtidas += 1;
             agoraCurtido = true;
@@ -277,21 +365,27 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             QuantidadeCurtidas = post.QuantidadeCurtidas,
             IdUsuarioAutorAlvo = post.IdUsuario,
             IdPostRelacionado = post.IdPost,
-            TituloAlvo = post.Titulo
+            TituloAlvo = post.Titulo,
         };
     }
 
     public async Task<IReadOnlyList<ComentarioRespostDto>> ListarComentariosPorPostAsync(
         int idPost,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var itens = await (
             from comentario in context.Comentarios.AsNoTracking()
-            join usuario in context.Usuarios.AsNoTracking() on comentario.IdUsuario equals usuario.Id
-            where comentario.IdPost == idPost && !comentario.ComentarioDeletado && !usuario.ContaDeletada
+            join usuario in context.Usuarios.AsNoTracking()
+                on comentario.IdUsuario equals usuario.Id
+            where
+                comentario.IdPost == idPost
+                && !comentario.ComentarioDeletado
+                && !usuario.ContaDeletada
             orderby comentario.DataCriacao descending
-            select new { Comentario = comentario, Usuario = usuario })
+            select new { Comentario = comentario, Usuario = usuario }
+        )
             .Take(200)
             .ToListAsync(cancellationToken);
 
@@ -304,9 +398,11 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         if (idUsuarioAtual.HasValue)
         {
             var idsComentarios = itens.Select(i => i.Comentario.IdComentario).ToList();
-            var idsCurtidos = await context.CurtidasComentarios
-                .AsNoTracking()
-                .Where(c => c.IdUsuario == idUsuarioAtual.Value && idsComentarios.Contains(c.IdComentario))
+            var idsCurtidos = await context
+                .CurtidasComentarios.AsNoTracking()
+                .Where(c =>
+                    c.IdUsuario == idUsuarioAtual.Value && idsComentarios.Contains(c.IdComentario)
+                )
                 .Select(c => c.IdComentario)
                 .ToListAsync(cancellationToken);
             curtidosSet = idsCurtidos.ToHashSet();
@@ -326,14 +422,15 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
                 TemSpoiler = i.Comentario.TemSpoiler,
                 CurtidoPeloUsuarioAtual = curtidosSet.Contains(i.Comentario.IdComentario),
                 DoUsuarioAtual = idUsuarioAtual.HasValue && idUsuarioAtual.Value == i.Usuario.Id,
-                DataCriacao = i.Comentario.DataCriacao
+                DataCriacao = i.Comentario.DataCriacao,
             })
             .ToList();
     }
 
     public async Task<ComentarioRespostDto> AdicionarComentarioAsync(
         CriarComentarioCommandDto command,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (string.IsNullOrWhiteSpace(command.Conteudo))
         {
@@ -346,9 +443,12 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             throw new ValidationException("O comentário deve ter no máximo 2000 caracteres.");
         }
 
-        var usuario = await context.Usuarios
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == command.IdUsuario && !u.ContaDeletada, cancellationToken)
+        var usuario = await context
+            .Usuarios.AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.Id == command.IdUsuario && !u.ContaDeletada,
+                cancellationToken
+            )
             ?? throw new NotFoundException("Usuário autor não encontrado.");
 
         if (usuario.SuspensoAte.HasValue && usuario.SuspensoAte.Value > DateTime.UtcNow)
@@ -356,9 +456,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             throw new ForbiddenException("Contas suspensas não podem publicar comentários.");
         }
 
-        var post = await context.Posts
-            .FirstOrDefaultAsync(p => p.IdPost == command.IdPost && !p.PostDeletado, cancellationToken)
-            ?? throw new NotFoundException("Review não encontrada para comentar.");
+        var post = await context.Posts.FirstOrDefaultAsync(
+            p => p.IdPost == command.IdPost && !p.PostDeletado,
+            cancellationToken
+        ) ?? throw new NotFoundException("Review não encontrada para comentar.");
 
         var novoComentario = new Comentario
         {
@@ -366,7 +467,7 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             IdUsuario = command.IdUsuario,
             Conteudo = textoLimpo,
             TemSpoiler = command.TemSpoiler,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
         };
 
         await context.Comentarios.AddAsync(novoComentario, cancellationToken);
@@ -388,33 +489,40 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             TemSpoiler = novoComentario.TemSpoiler,
             CurtidoPeloUsuarioAtual = false,
             DoUsuarioAtual = true,
-            DataCriacao = novoComentario.DataCriacao
+            DataCriacao = novoComentario.DataCriacao,
         };
     }
 
     public async Task<ResultadoCurtidaRespostDto> AlternarCurtidaComentarioAsync(
         int idComentario,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var comentario = await context.Comentarios
-            .FirstOrDefaultAsync(c => c.IdComentario == idComentario && !c.ComentarioDeletado, cancellationToken)
-            ?? throw new NotFoundException("Comentário não encontrado.");
+        var comentario = await context.Comentarios.FirstOrDefaultAsync(
+            c => c.IdComentario == idComentario && !c.ComentarioDeletado,
+            cancellationToken
+        ) ?? throw new NotFoundException("Comentário não encontrado.");
 
-        var existente = await context.CurtidasComentarios
-            .FirstOrDefaultAsync(c => c.IdComentario == idComentario && c.IdUsuario == idUsuario, cancellationToken);
+        var existente = await context.CurtidasComentarios.FirstOrDefaultAsync(
+            c => c.IdComentario == idComentario && c.IdUsuario == idUsuario,
+            cancellationToken
+        );
 
         bool agoraCurtido;
         int delta;
 
         if (existente is null)
         {
-            await context.CurtidasComentarios.AddAsync(new CurtidaComentario
-            {
-                IdComentario = idComentario,
-                IdUsuario = idUsuario,
-                DataCriacao = DateTime.UtcNow
-            }, cancellationToken);
+            await context.CurtidasComentarios.AddAsync(
+                new CurtidaComentario
+                {
+                    IdComentario = idComentario,
+                    IdUsuario = idUsuario,
+                    DataCriacao = DateTime.UtcNow,
+                },
+                cancellationToken
+            );
 
             comentario.QuantidadeCurtidas += 1;
             agoraCurtido = true;
@@ -428,7 +536,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             delta = -1;
         }
 
-        var autorLogger = await ObterOuCriarUsuarioLoggerAsync(comentario.IdUsuario, cancellationToken);
+        var autorLogger = await ObterOuCriarUsuarioLoggerAsync(
+            comentario.IdUsuario,
+            cancellationToken
+        );
         autorLogger.CurtidasRecebidas = AplicarDelta(autorLogger.CurtidasRecebidas, delta);
         autorLogger.UltimaAtualizacao = DateTime.UtcNow;
 
@@ -445,22 +556,22 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             QuantidadeCurtidas = comentario.QuantidadeCurtidas,
             IdUsuarioAutorAlvo = comentario.IdUsuario,
             IdPostRelacionado = comentario.IdPost,
-            TituloAlvo = comentario.Conteudo
+            TituloAlvo = comentario.Conteudo,
         };
     }
 
-    public async Task<IReadOnlyList<FaixaDistribuicaoFogueirasDto>> ObterDistribuicaoFogueirasJogoAsync(
-        int idJogo,
-        CancellationToken cancellationToken = default)
+    public async Task<
+        IReadOnlyList<FaixaDistribuicaoFogueirasDto>
+    > ObterDistribuicaoFogueirasJogoAsync(int idJogo, CancellationToken cancellationToken = default)
     {
-        var notasDiario = await context.RegistrosDiario
-            .AsNoTracking()
+        var notasDiario = await context
+            .RegistrosDiario.AsNoTracking()
             .Where(r => r.IdJogo == idJogo && r.NotaFogueiras != null)
             .Select(r => new { r.IdUsuario, Nota = r.NotaFogueiras!.Value })
             .ToListAsync(cancellationToken);
 
-        var notasPosts = await context.Posts
-            .AsNoTracking()
+        var notasPosts = await context
+            .Posts.AsNoTracking()
             .Where(p => p.IdJogo == idJogo && !p.PostDeletado)
             .OrderByDescending(p => p.DataCriacao)
             .Select(p => new { p.IdUsuario, p.Fogueiras })
@@ -486,7 +597,7 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             [4] = 0,
             [3] = 0,
             [2] = 0,
-            [1] = 0
+            [1] = 0,
         };
 
         foreach (var nota in mapa.Values)
@@ -501,9 +612,7 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             {
                 Estrelas = estrelas,
                 Quantidade = contagens[estrelas],
-                Percentual = total > 0
-                    ? (int)Math.Round((contagens[estrelas] * 100.0) / total)
-                    : 0
+                Percentual = total > 0 ? (int)Math.Round((contagens[estrelas] * 100.0) / total) : 0,
             })
             .ToList();
     }
@@ -511,7 +620,8 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
     private async Task<IReadOnlyList<PostDetalheRespostDto>> HidratarCurtidasEMapearAsync(
         IReadOnlyList<(Post Post, Usuario Usuario, Jogo Jogo)> itens,
         int? idUsuarioAtual,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (itens.Count == 0)
         {
@@ -522,8 +632,8 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         if (idUsuarioAtual.HasValue)
         {
             var idsPosts = itens.Select(i => i.Post.IdPost).ToList();
-            var curtidos = await context.CurtidasPosts
-                .AsNoTracking()
+            var curtidos = await context
+                .CurtidasPosts.AsNoTracking()
                 .Where(c => c.IdUsuario == idUsuarioAtual.Value && idsPosts.Contains(c.IdPost))
                 .Select(c => c.IdPost)
                 .ToListAsync(cancellationToken);
@@ -531,7 +641,15 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         }
 
         return itens
-            .Select(i => MapearPostDetalhe(i.Post, i.Usuario, i.Jogo, curtidosSet.Contains(i.Post.IdPost), idUsuarioAtual))
+            .Select(i =>
+                MapearPostDetalhe(
+                    i.Post,
+                    i.Usuario,
+                    i.Jogo,
+                    curtidosSet.Contains(i.Post.IdPost),
+                    idUsuarioAtual
+                )
+            )
             .ToList();
     }
 
@@ -540,34 +658,41 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         Usuario usuario,
         Jogo jogo,
         bool curtidoPeloUsuario,
-        int? idUsuarioAtual) => new()
-    {
-        IdPost = post.IdPost,
-        IdUsuario = usuario.Id,
-        NomeAutor = usuario.Nome,
-        CodigoPublicoAutor = usuario.CodigoPublico,
-        FotoPerfilAutor = usuario.FotoPerfil,
-        IdJogo = jogo.IdJogo,
-        SteamAppId = jogo.SteamAppId,
-        NomeJogo = jogo.Nome,
-        AnoLancamentoJogo = jogo.AnoLancamento,
-        ImagemJogo = jogo.Imagem,
-        DesenvolvedoraJogo = jogo.Desenvolvedora,
-        Titulo = post.Titulo,
-        Fogueiras = post.Fogueiras,
-        Conteudo = post.Conteudo,
-        StatusJornada = post.StatusJornada,
-        Tags = post.Tags.ToList(),
-        QuantidadeCurtidas = post.QuantidadeCurtidas,
-        QuantidadeComentarios = post.QuantidadeComentarios,
-        TemSpoiler = post.TemSpoiler,
-        CurtidoPeloUsuarioAtual = curtidoPeloUsuario,
-        DoUsuarioAtual = idUsuarioAtual.HasValue && idUsuarioAtual.Value == usuario.Id,
-        DataCriacao = post.DataCriacao,
-        DataAtualizacao = post.DataAtualizacao
-    };
+        int? idUsuarioAtual
+    ) =>
+        new()
+        {
+            IdPost = post.IdPost,
+            IdUsuario = usuario.Id,
+            NomeAutor = usuario.Nome,
+            CodigoPublicoAutor = usuario.CodigoPublico,
+            FotoPerfilAutor = usuario.FotoPerfil,
+            IdJogo = jogo.IdJogo,
+            SteamAppId = jogo.SteamAppId,
+            NomeJogo = jogo.Nome,
+            AnoLancamentoJogo = jogo.AnoLancamento,
+            ImagemJogo = jogo.Imagem,
+            DesenvolvedoraJogo = jogo.Desenvolvedora,
+            Titulo = post.Titulo,
+            Fogueiras = post.Fogueiras,
+            Conteudo = post.Conteudo,
+            StatusJornada = post.StatusJornada,
+            Tags = post.Tags.ToList(),
+            QuantidadeCurtidas = post.QuantidadeCurtidas,
+            QuantidadeComentarios = post.QuantidadeComentarios,
+            TemSpoiler = post.TemSpoiler,
+            CurtidoPeloUsuarioAtual = curtidoPeloUsuario,
+            DoUsuarioAtual = idUsuarioAtual.HasValue && idUsuarioAtual.Value == usuario.Id,
+            DataCriacao = post.DataCriacao,
+            DataAtualizacao = post.DataAtualizacao,
+        };
 
-    private async Task AtualizarLoggersCurtidaPostAsync(Post post, int idUsuarioCurtiu, int delta, CancellationToken cancellationToken)
+    private async Task AtualizarLoggersCurtidaPostAsync(
+        Post post,
+        int idUsuarioCurtiu,
+        int delta,
+        CancellationToken cancellationToken
+    )
     {
         var agora = DateTime.UtcNow;
 
@@ -591,7 +716,12 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         }
     }
 
-    private async Task AtualizarLoggersComentarioAsync(Post post, int idUsuarioComentou, int delta, CancellationToken cancellationToken)
+    private async Task AtualizarLoggersComentarioAsync(
+        Post post,
+        int idUsuarioComentou,
+        int delta,
+        CancellationToken cancellationToken
+    )
     {
         var agora = DateTime.UtcNow;
 
@@ -599,7 +729,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         jogoLogger.PresencaComentario = AplicarDelta(jogoLogger.PresencaComentario, delta);
         jogoLogger.UltimaAtualizacao = agora;
 
-        var usuarioLogger = await ObterOuCriarUsuarioLoggerAsync(idUsuarioComentou, cancellationToken);
+        var usuarioLogger = await ObterOuCriarUsuarioLoggerAsync(
+            idUsuarioComentou,
+            cancellationToken
+        );
         usuarioLogger.PresencaComentario = AplicarDelta(usuarioLogger.PresencaComentario, delta);
         usuarioLogger.UltimaAtualizacao = agora;
 
@@ -611,7 +744,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         }
     }
 
-    private async Task<JogoLogger> ObterOuCriarJogoLoggerAsync(int idJogo, CancellationToken cancellationToken)
+    private async Task<JogoLogger> ObterOuCriarJogoLoggerAsync(
+        int idJogo,
+        CancellationToken cancellationToken
+    )
     {
         var local = context.JogoLoggers.Local.FirstOrDefault(j => j.IdJogo == idJogo);
         if (local is not null)
@@ -619,7 +755,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             return local;
         }
 
-        var existente = await context.JogoLoggers.FirstOrDefaultAsync(j => j.IdJogo == idJogo, cancellationToken);
+        var existente = await context.JogoLoggers.FirstOrDefaultAsync(
+            j => j.IdJogo == idJogo,
+            cancellationToken
+        );
         if (existente is not null)
         {
             return existente;
@@ -630,7 +769,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         return novo;
     }
 
-    private async Task<UsuarioLogger> ObterOuCriarUsuarioLoggerAsync(int idUsuario, CancellationToken cancellationToken)
+    private async Task<UsuarioLogger> ObterOuCriarUsuarioLoggerAsync(
+        int idUsuario,
+        CancellationToken cancellationToken
+    )
     {
         var local = context.UsuarioLoggers.Local.FirstOrDefault(u => u.IdUsuario == idUsuario);
         if (local is not null)
@@ -638,7 +780,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             return local;
         }
 
-        var existente = await context.UsuarioLoggers.FirstOrDefaultAsync(u => u.IdUsuario == idUsuario, cancellationToken);
+        var existente = await context.UsuarioLoggers.FirstOrDefaultAsync(
+            u => u.IdUsuario == idUsuario,
+            cancellationToken
+        );
         if (existente is not null)
         {
             return existente;
@@ -649,7 +794,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
         return novo;
     }
 
-    private async Task<GeneroLogger> ObterOuCriarGeneroLoggerAsync(Generos genero, CancellationToken cancellationToken)
+    private async Task<GeneroLogger> ObterOuCriarGeneroLoggerAsync(
+        Generos genero,
+        CancellationToken cancellationToken
+    )
     {
         var local = context.GeneroLoggers.Local.FirstOrDefault(g => g.Genero == genero);
         if (local is not null)
@@ -657,7 +805,10 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
             return local;
         }
 
-        var existente = await context.GeneroLoggers.FirstOrDefaultAsync(g => g.Genero == genero, cancellationToken);
+        var existente = await context.GeneroLoggers.FirstOrDefaultAsync(
+            g => g.Genero == genero,
+            cancellationToken
+        );
         if (existente is not null)
         {
             return existente;
@@ -694,7 +845,9 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
 
         if (!string.IsNullOrWhiteSpace(conteudoLimpo))
         {
-            var primeiraLinha = conteudoLimpo.Split('\n', StringSplitOptions.RemoveEmptyEntries)[0].Trim();
+            var primeiraLinha = conteudoLimpo
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)[0]
+                .Trim();
             return primeiraLinha.Length <= 80
                 ? primeiraLinha
                 : $"{primeiraLinha[..77].TrimEnd()}...";
@@ -706,8 +859,7 @@ public class PostRepository(ApplicationDbContext context) : IPostRepository
     private static List<string> NormalizarTagsPost(IEnumerable<string>? tags) =>
         tags is null
             ? []
-            : tags
-                .Where(t => !string.IsNullOrWhiteSpace(t))
+            : tags.Where(t => !string.IsNullOrWhiteSpace(t))
                 .Select(t => t.Trim())
                 .Where(t => t.Length <= 40)
                 .Distinct(StringComparer.OrdinalIgnoreCase)

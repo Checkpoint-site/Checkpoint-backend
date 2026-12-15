@@ -8,12 +8,16 @@ public static class ConfiguracaoSwagger
     {
         services.AddSwaggerGen(options =>
         {
-            options.SwaggerDoc("v1", new OpenApiInfo
-            {
-                Title = "Checkpoint API",
-                Version = "v1",
-                Description = "API do Checkpoint - Rede social para gamers inspirada no Letterboxd."
-            });
+            options.SwaggerDoc(
+                "v1",
+                new OpenApiInfo
+                {
+                    Title = "Checkpoint API",
+                    Version = "v1",
+                    Description =
+                        "API do Checkpoint - Rede social para gamers inspirada no Letterboxd.",
+                }
+            );
 
             var securityScheme = new OpenApiSecurityScheme
             {
@@ -22,14 +26,14 @@ public static class ConfiguracaoSwagger
                 In = ParameterLocation.Header,
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
-                BearerFormat = "JWT"
+                BearerFormat = "JWT",
             };
 
             options.AddSecurityDefinition("Bearer", securityScheme);
 
             options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference("Bearer", document, null)] = []
+                [new OpenApiSecuritySchemeReference("Bearer", document, null)] = [],
             });
         });
 

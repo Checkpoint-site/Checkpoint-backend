@@ -13,7 +13,8 @@ public class RegraEstantePretendeJogar : RegraEstanteCatalogo
     public override ImpactoEngajamentoEstanteCommandDto CriarComandoImpactoLoggers(
         int idUsuario,
         JogoCatalogoRespostDto jogo,
-        bool adicionando)
+        bool adicionando
+    )
     {
         var delta = ObterDelta(adicionando);
 
@@ -23,7 +24,7 @@ public class RegraEstantePretendeJogar : RegraEstanteCatalogo
             IdUsuario = idUsuario,
             Generos = jogo.Generos.Distinct().ToList(),
             DeltaPretendeJogarJogo = delta,
-            DeltaPretendeJogarGenero = delta
+            DeltaPretendeJogarGenero = delta,
         };
     }
 }

@@ -1,7 +1,6 @@
 using Api.Comandos;
 using Api.Endpoints.Cadastro;
 using Api.Endpoints.Catalogo;
-using Api.Endpoints.Recomendacoes;
 using Api.Endpoints.Conta;
 using Api.Endpoints.Denuncias;
 using Api.Endpoints.Diario;
@@ -11,6 +10,7 @@ using Api.Endpoints.Moderacao;
 using Api.Endpoints.Notificacoes;
 using Api.Endpoints.Pesquisa;
 using Api.Endpoints.Posts;
+using Api.Endpoints.Recomendacoes;
 using Api.Endpoints.Usuarios;
 using Api.Endpoints.Vitrine;
 using Api.Extension;
@@ -21,13 +21,14 @@ Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddEndpointsApiExplorer()
-                .AddConfiguracaoSwagger()
-                .AddConfiguracaoCors(builder.Configuration)
-                .AddConexaoBanco(builder.Configuration)
-                .AddConexaoRedis(builder.Configuration)
-                .AddInjecaoDependencia()
-                .AddAutenticacaoSeguranca(builder.Configuration);
+builder
+    .Services.AddEndpointsApiExplorer()
+    .AddConfiguracaoSwagger()
+    .AddConfiguracaoCors(builder.Configuration)
+    .AddConexaoBanco(builder.Configuration)
+    .AddConexaoRedis(builder.Configuration)
+    .AddInjecaoDependencia()
+    .AddAutenticacaoSeguranca(builder.Configuration);
 
 if (LimpezaCatalogoComando.FoiSolicitado(args) || CorrecaoNotasComando.FoiSolicitado(args))
 {
@@ -66,8 +67,7 @@ app.UseCors(ConfiguracaoCors.NomePoliticaPadrao);
 app.UseAuthentication();
 app.UseAuthorization();
 
-var api = app.MapGroup("/api/v1")
-    .WithTags("API");
+var api = app.MapGroup("/api/v1").WithTags("API");
 
 api.MapLoginEndpoint();
 api.MapCadastroEndpoint();

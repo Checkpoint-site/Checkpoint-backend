@@ -8,24 +8,28 @@ public interface IDenunciaService
     Task<DenunciaResponseDto> CriarAsync(
         int idUsuarioDenunciante,
         CriarDenunciaRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<ListaDenunciasResponseDto> ListarAsync(
         int idModerador,
         string? status = null,
         string? tipoAlvo = null,
         int limite = 50,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<DenunciaResponseDto> ResolverAsync(
         int idDenuncia,
         int idAvaliador,
         ResolverDenunciaRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<DenunciaResponseDto> DescartarAsync(
         int idDenuncia,
         int idAvaliador,
         DescartarDenunciaRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

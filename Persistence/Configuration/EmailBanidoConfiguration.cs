@@ -12,21 +12,16 @@ public class EmailBanidoConfiguration : IEntityTypeConfiguration<EmailBanido>
 
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.Email)
-            .IsRequired()
-            .HasMaxLength(254);
+        builder.Property(e => e.Email).IsRequired().HasMaxLength(254);
 
-        builder.HasIndex(e => e.Email)
-            .IsUnique();
+        builder.HasIndex(e => e.Email).IsUnique();
 
-        builder.Property(e => e.Motivo)
-            .IsRequired()
-            .HasMaxLength(500);
+        builder.Property(e => e.Motivo).IsRequired().HasMaxLength(500);
 
-        builder.Property(e => e.DataCriacao)
-            .IsRequired();
+        builder.Property(e => e.DataCriacao).IsRequired();
 
-        builder.HasOne<Usuario>()
+        builder
+            .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(e => e.IdAdmin)
             .OnDelete(DeleteBehavior.Restrict);

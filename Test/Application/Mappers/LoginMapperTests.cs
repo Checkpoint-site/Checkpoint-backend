@@ -14,7 +14,7 @@ public class LoginMapperTests
         var request = new LoginRequestDto
         {
             Email = "geralt@kaermorhen.com",
-            Senha = "SenhaForte123!"
+            Senha = "SenhaForte123!",
         };
 
         // Act

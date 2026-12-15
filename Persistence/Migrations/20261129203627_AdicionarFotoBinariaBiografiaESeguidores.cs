@@ -16,7 +16,8 @@ namespace Persistence.Migrations
                 table: "Usuarios",
                 type: "nvarchar(500)",
                 maxLength: 500,
-                nullable: true);
+                nullable: true
+            );
 
             migrationBuilder.CreateTable(
                 name: "FotosPerfilUsuarios",
@@ -24,9 +25,13 @@ namespace Persistence.Migrations
                 {
                     IdUsuario = table.Column<int>(type: "int", nullable: false),
                     Dados = table.Column<byte[]>(type: "varbinary(max)", nullable: false),
-                    ContentType = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    ContentType = table.Column<string>(
+                        type: "nvarchar(64)",
+                        maxLength: 64,
+                        nullable: false
+                    ),
                     TamanhoBytes = table.Column<int>(type: "int", nullable: false),
-                    DataAtualizacao = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    DataAtualizacao = table.Column<DateTime>(type: "datetime2", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -36,8 +41,10 @@ namespace Persistence.Migrations
                         column: x => x.IdUsuario,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateTable(
                 name: "UsuariosSeguidores",
@@ -45,43 +52,47 @@ namespace Persistence.Migrations
                 {
                     IdSeguidor = table.Column<int>(type: "int", nullable: false),
                     IdSeguido = table.Column<int>(type: "int", nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false),
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UsuariosSeguidores", x => new { x.IdSeguidor, x.IdSeguido });
+                    table.PrimaryKey("PK_UsuariosSeguidores", x => new
+                    {
+                        x.IdSeguidor,
+                        x.IdSeguido,
+                    });
                     table.ForeignKey(
                         name: "FK_UsuariosSeguidores_Usuarios_IdSeguido",
                         column: x => x.IdSeguido,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Restrict
+                    );
                     table.ForeignKey(
                         name: "FK_UsuariosSeguidores_Usuarios_IdSeguidor",
                         column: x => x.IdSeguidor,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                        onDelete: ReferentialAction.Restrict
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_UsuariosSeguidores_IdSeguido",
                 table: "UsuariosSeguidores",
-                column: "IdSeguido");
+                column: "IdSeguido"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "FotosPerfilUsuarios");
+            migrationBuilder.DropTable(name: "FotosPerfilUsuarios");
 
-            migrationBuilder.DropTable(
-                name: "UsuariosSeguidores");
+            migrationBuilder.DropTable(name: "UsuariosSeguidores");
 
-            migrationBuilder.DropColumn(
-                name: "BiografiaGamer",
-                table: "Usuarios");
+            migrationBuilder.DropColumn(name: "BiografiaGamer", table: "Usuarios");
         }
     }
 }

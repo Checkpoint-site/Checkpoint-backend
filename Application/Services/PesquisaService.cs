@@ -18,17 +18,14 @@ public class PesquisaService(IPesquisaRepository repository) : IPesquisaService
 
     public async Task<PesquisaResponseDto> PesquisarAsync(
         PesquisarRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var termo = ValidarTermo(request.Termo);
         var tipo = ResolverTipo(request.Tipo);
         var limite = Math.Clamp(request.Limite ?? LimitePadrao, 1, LimiteMaximo);
 
-        var command = new PesquisarPorNomeCommandDto
-        {
-            Termo = termo,
-            Limite = limite
-        };
+        var command = new PesquisarPorNomeCommandDto { Termo = termo, Limite = limite };
 
         var jogos = tipo is TipoPesquisaGlobal.Todos or TipoPesquisaGlobal.Jogos
             ? await repository.PesquisarJogosPorNomeAsync(command, cancellationToken)
@@ -45,7 +42,7 @@ public class PesquisaService(IPesquisaRepository repository) : IPesquisaService
             TotalJogos = jogos.Count,
             TotalUsuarios = usuarios.Count,
             Jogos = jogos.Select(j => j.ParaResponse()).ToList(),
-            Usuarios = usuarios.Select(u => u.ParaResponse()).ToList()
+            Usuarios = usuarios.Select(u => u.ParaResponse()).ToList(),
         };
     }
 
@@ -56,7 +53,8 @@ public class PesquisaService(IPesquisaRepository repository) : IPesquisaService
         if (limpo.Length < TamanhoMinimoTermo || limpo.Length > TamanhoMaximoTermo)
         {
             throw new ValidationException(
-                $"O termo pesquisado deve conter entre {TamanhoMinimoTermo} e {TamanhoMaximoTermo} caracteres.");
+                $"O termo pesquisado deve conter entre {TamanhoMinimoTermo} e {TamanhoMaximoTermo} caracteres."
+            );
         }
 
         return limpo;
@@ -74,7 +72,9 @@ public class PesquisaService(IPesquisaRepository repository) : IPesquisaService
             "todos" => TipoPesquisaGlobal.Todos,
             "jogos" or "jogo" => TipoPesquisaGlobal.Jogos,
             "usuarios" or "usuario" or "jogadores" => TipoPesquisaGlobal.Usuarios,
-            _ => throw new ValidationException("Tipo de pesquisa inválido. Use 'todos', 'jogos' ou 'usuarios'.")
+            _ => throw new ValidationException(
+                "Tipo de pesquisa inválido. Use 'todos', 'jogos' ou 'usuarios'."
+            ),
         };
     }
 }

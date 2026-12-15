@@ -15,16 +15,29 @@ namespace Persistence.Migrations
                 name: "AcoesModeracao",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    Id = table
+                        .Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     IdModerador = table.Column<int>(type: "int", nullable: false),
-                    Tipo = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    Tipo = table.Column<string>(
+                        type: "nvarchar(40)",
+                        maxLength: 40,
+                        nullable: false
+                    ),
                     IdUsuarioAlvo = table.Column<int>(type: "int", nullable: true),
                     IdPost = table.Column<int>(type: "int", nullable: true),
                     IdComentario = table.Column<int>(type: "int", nullable: true),
-                    Motivo = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    Descricao = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    Motivo = table.Column<string>(
+                        type: "nvarchar(500)",
+                        maxLength: 500,
+                        nullable: true
+                    ),
+                    Descricao = table.Column<string>(
+                        type: "nvarchar(500)",
+                        maxLength: 500,
+                        nullable: false
+                    ),
+                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -34,26 +47,38 @@ namespace Persistence.Migrations
                         column: x => x.IdModerador,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Restrict
+                    );
                     table.ForeignKey(
                         name: "FK_AcoesModeracao_Usuarios_IdUsuarioAlvo",
                         column: x => x.IdUsuarioAlvo,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                        onDelete: ReferentialAction.Restrict
+                    );
+                }
+            );
 
             migrationBuilder.CreateTable(
                 name: "EmailsBanidos",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
+                    Id = table
+                        .Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    Email = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: false),
+                    Email = table.Column<string>(
+                        type: "nvarchar(254)",
+                        maxLength: 254,
+                        nullable: false
+                    ),
                     IdUsuarioBanido = table.Column<int>(type: "int", nullable: true),
                     IdAdmin = table.Column<int>(type: "int", nullable: false),
-                    Motivo = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false)
+                    Motivo = table.Column<string>(
+                        type: "nvarchar(500)",
+                        maxLength: 500,
+                        nullable: false
+                    ),
+                    DataCriacao = table.Column<DateTime>(type: "datetime2", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -63,44 +88,49 @@ namespace Persistence.Migrations
                         column: x => x.IdAdmin,
                         principalTable: "Usuarios",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                        onDelete: ReferentialAction.Restrict
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_AcoesModeracao_DataCriacao",
                 table: "AcoesModeracao",
-                column: "DataCriacao");
+                column: "DataCriacao"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_AcoesModeracao_IdModerador",
                 table: "AcoesModeracao",
-                column: "IdModerador");
+                column: "IdModerador"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_AcoesModeracao_IdUsuarioAlvo",
                 table: "AcoesModeracao",
-                column: "IdUsuarioAlvo");
+                column: "IdUsuarioAlvo"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_EmailsBanidos_Email",
                 table: "EmailsBanidos",
                 column: "Email",
-                unique: true);
+                unique: true
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_EmailsBanidos_IdAdmin",
                 table: "EmailsBanidos",
-                column: "IdAdmin");
+                column: "IdAdmin"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "AcoesModeracao");
+            migrationBuilder.DropTable(name: "AcoesModeracao");
 
-            migrationBuilder.DropTable(
-                name: "EmailsBanidos");
+            migrationBuilder.DropTable(name: "EmailsBanidos");
         }
     }
 }

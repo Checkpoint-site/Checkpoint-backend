@@ -32,19 +32,22 @@ public class DiarioService(
 
     public async Task<BibliotecaUsuarioResponseDto> ObterMinhaBibliotecaAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var registros = await diarioRepository.ListarPorUsuarioAsync(idUsuario, cancellationToken);
-        var postsUsuario = await postRepository.ListarPorUsuarioAsync(idUsuario, idUsuario, cancellationToken);
+        var postsUsuario = await postRepository.ListarPorUsuarioAsync(
+            idUsuario,
+            idUsuario,
+            cancellationToken
+        );
 
         var notasValidas = registros
             .Where(r => r.NotaFogueiras.HasValue)
             .Select(r => r.NotaFogueiras!.Value)
             .ToList();
 
-        var mediaUsuario = notasValidas.Count > 0
-            ? Math.Round(notasValidas.Average(), 2)
-            : 0.0;
+        var mediaUsuario = notasValidas.Count > 0 ? Math.Round(notasValidas.Average(), 2) : 0.0;
 
         return new BibliotecaUsuarioResponseDto
         {
@@ -55,10 +58,10 @@ public class DiarioService(
                 QueroJogar = registros.Count(r => r.QueroJogar),
                 Favoritos = registros.Count(r => r.Favorito),
                 Reviews = postsUsuario.Count,
-                MediaFogueirasUsuario = mediaUsuario
+                MediaFogueirasUsuario = mediaUsuario,
             },
             Registros = registros.Select(PostMapper.ToRegistroResponse).ToList(),
-            ReviewsUsuario = postsUsuario.Select(PostMapper.ToPostResponse).ToList()
+            ReviewsUsuario = postsUsuario.Select(PostMapper.ToPostResponse).ToList(),
         };
     }
 
@@ -66,7 +69,8 @@ public class DiarioService(
         int idUsuario,
         int steamAppId,
         SalvarAvaliacaoJogoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (steamAppId <= 0)
         {
@@ -76,10 +80,13 @@ public class DiarioService(
         var notaArredondada = AvaliacaoFogueiraUtil.ArredondarMeiaChama(request.Nota);
         var tagsNormalizadas = AvaliacaoFogueiraUtil.NormalizarTags(request.Tags);
 
-        var status = StatusJornadaHelper.ConverterSlugOpcional(request.Status) ?? StatusJornada.Zerado;
+        var status = StatusJornadaHelper.ConverterSlugOpcional(request.Status)
+            ?? StatusJornada.Zerado;
         var jogo = await ObterOuSincronizarJogoAsync(steamAppId, cancellationToken);
 
-        bool? jogadoExplicito = status is StatusJornada.Zerado or StatusJornada.Jogando ? true : null;
+        bool? jogadoExplicito = status is StatusJornada.Zerado or StatusJornada.Jogando
+            ? true
+            : null;
 
         await diarioRepository.SalvarOuAtualizarAsync(
             new SalvarAvaliacaoDiarioCommandDto
@@ -89,13 +96,19 @@ public class DiarioService(
                 Status = status,
                 NotaFogueiras = notaArredondada,
                 Jogado = jogadoExplicito,
-                Tags = tagsNormalizadas
+                Tags = tagsNormalizadas,
             },
-            cancellationToken);
+            cancellationToken
+        );
 
         if (request.Favorito.HasValue)
         {
-            await SincronizarFavoritoOpcionalAsync(idUsuario, jogo, request.Favorito.Value, cancellationToken);
+            await SincronizarFavoritoOpcionalAsync(
+                idUsuario,
+                jogo,
+                request.Favorito.Value,
+                cancellationToken
+            );
         }
 
         if (status == StatusJornada.QueroJogar)
@@ -108,21 +121,28 @@ public class DiarioService(
 
         if (!string.IsNullOrWhiteSpace(request.Comentario))
         {
-            var conteudoLimpo = AvaliacaoFogueiraUtil.ValidarENormalizarConteudoReview(request.Comentario);
-            var (postSalvo, criadoNovo) = await postRepository.SalvarOuAtualizarDoUsuarioNoJogoAsync(
-                new SalvarPostCommandDto
-                {
-                    IdUsuario = idUsuario,
-                    IdJogo = jogo.IdJogo,
-                    Titulo = AvaliacaoFogueiraUtil.GerarTituloAutomatico(conteudoLimpo, jogo.Nome),
-                    Fogueiras = notaArredondada,
-                    Conteudo = conteudoLimpo,
-                    GenerosJogo = jogo.Generos,
-                    StatusJornada = status,
-                    Tags = tagsNormalizadas,
-                    TemSpoiler = request.ContemSpoiler
-                },
-                cancellationToken);
+            var conteudoLimpo = AvaliacaoFogueiraUtil.ValidarENormalizarConteudoReview(
+                request.Comentario
+            );
+            var (postSalvo, criadoNovo) =
+                await postRepository.SalvarOuAtualizarDoUsuarioNoJogoAsync(
+                    new SalvarPostCommandDto
+                    {
+                        IdUsuario = idUsuario,
+                        IdJogo = jogo.IdJogo,
+                        Titulo = AvaliacaoFogueiraUtil.GerarTituloAutomatico(
+                            conteudoLimpo,
+                            jogo.Nome
+                        ),
+                        Fogueiras = notaArredondada,
+                        Conteudo = conteudoLimpo,
+                        GenerosJogo = jogo.Generos,
+                        StatusJornada = status,
+                        Tags = tagsNormalizadas,
+                        TemSpoiler = request.ContemSpoiler,
+                    },
+                    cancellationToken
+                );
 
             reviewPublicada = PostMapper.ToPostResponse(postSalvo);
             if (criadoNovo)
@@ -136,13 +156,23 @@ public class DiarioService(
             idUsuario,
             jogo.Generos,
             deltaPostsGenero,
-            cancellationToken);
+            cancellationToken
+        );
 
-        var registroFinal = await diarioRepository.ObterPorUsuarioEJogoAsync(idUsuario, jogo.IdJogo, cancellationToken)
-            ?? throw new NotFoundException("Não foi possível carregar o registro salvo.");
+        var registroFinal = await diarioRepository.ObterPorUsuarioEJogoAsync(
+            idUsuario,
+            jogo.IdJogo,
+            cancellationToken
+        ) ?? throw new NotFoundException("Não foi possível carregar o registro salvo.");
 
-        var loggerJogo = await loggerRepository.ObterJogoLoggerAsync(jogo.IdJogo, cancellationToken);
-        var distribuicao = await postRepository.ObterDistribuicaoFogueirasJogoAsync(jogo.IdJogo, cancellationToken);
+        var loggerJogo = await loggerRepository.ObterJogoLoggerAsync(
+            jogo.IdJogo,
+            cancellationToken
+        );
+        var distribuicao = await postRepository.ObterDistribuicaoFogueirasJogoAsync(
+            jogo.IdJogo,
+            cancellationToken
+        );
         var mediaFogueiras = ContextoCuradoria.CalcularMediaFogueiras(loggerJogo);
         var totalAvaliacoes = loggerJogo is { TotalAvaliacoes: > 0 }
             ? (int)loggerJogo.TotalAvaliacoes
@@ -159,16 +189,17 @@ public class DiarioService(
                 {
                     Estrelas = f.Estrelas,
                     Quantidade = f.Quantidade,
-                    Percentual = f.Percentual
+                    Percentual = f.Percentual,
                 })
-                .ToList()
+                .ToList(),
         };
     }
 
     public async Task<RegistroJogoUsuarioResponseDto> AlternarJogadoAsync(
         int idUsuario,
         int steamAppId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (steamAppId <= 0)
         {
@@ -176,11 +207,13 @@ public class DiarioService(
         }
 
         var jogo = await ObterOuSincronizarJogoAsync(steamAppId, cancellationToken);
-        var atual = await diarioRepository.ObterPorUsuarioEJogoAsync(idUsuario, jogo.IdJogo, cancellationToken);
+        var atual = await diarioRepository.ObterPorUsuarioEJogoAsync(
+            idUsuario,
+            jogo.IdJogo,
+            cancellationToken
+        );
         var proximoJogado = !(atual?.Jogado ?? false);
-        var proximoStatus = proximoJogado
-            ? (atual?.Status ?? StatusJornada.Zerado)
-            : atual?.Status;
+        var proximoStatus = proximoJogado ? (atual?.Status ?? StatusJornada.Zerado) : atual?.Status;
 
         var salvo = await diarioRepository.SalvarOuAtualizarAsync(
             new SalvarAvaliacaoDiarioCommandDto
@@ -190,9 +223,10 @@ public class DiarioService(
                 Status = proximoStatus,
                 NotaFogueiras = atual?.NotaFogueiras,
                 Jogado = proximoJogado,
-                Tags = atual?.Tags
+                Tags = atual?.Tags,
             },
-            cancellationToken);
+            cancellationToken
+        );
 
         return PostMapper.ToRegistroResponse(salvo);
     }
@@ -201,21 +235,26 @@ public class DiarioService(
         int idUsuario,
         JogoCatalogoRespostDto jogo,
         bool desejarFavorito,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var favoritos = await estanteRepository.ObterFavoritosPorUsuarioAsync(idUsuario, cancellationToken);
+        var favoritos = await estanteRepository.ObterFavoritosPorUsuarioAsync(
+            idUsuario,
+            cancellationToken
+        );
         var jaEstaNosFavoritos = favoritos?.Jogos.Contains(jogo.IdJogo) == true;
 
         if (desejarFavorito && !jaEstaNosFavoritos)
         {
             var regraFav = regraEstanteFactory.Criar("favoritos");
-            var baseFavoritos = favoritos ?? new Domain.Dtos.Estantes.Respost.FavoritosRespostDto
-            {
-                IdUsuario = idUsuario,
-                Jogos = [],
-                ExibirNoTopoPerfil = true,
-                DataAtualizacao = DateTime.UtcNow
-            };
+            var baseFavoritos = favoritos
+                ?? new Domain.Dtos.Estantes.Respost.FavoritosRespostDto
+                {
+                    IdUsuario = idUsuario,
+                    Jogos = [],
+                    ExibirNoTopoPerfil = true,
+                    DataAtualizacao = DateTime.UtcNow,
+                };
 
             regraFav.ValidarAdicaoJogo(baseFavoritos, jogo);
 
@@ -226,9 +265,10 @@ public class DiarioService(
                     Jogos = [.. baseFavoritos.Jogos, jogo.IdJogo],
                     JogoDestaquePerfilId = baseFavoritos.JogoDestaquePerfilId,
                     ExibirNoTopoPerfil = baseFavoritos.ExibirNoTopoPerfil,
-                    ObservacaoDestaque = baseFavoritos.ObservacaoDestaque
+                    ObservacaoDestaque = baseFavoritos.ObservacaoDestaque,
                 },
-                cancellationToken);
+                cancellationToken
+            );
 
             var impacto = regraFav.CriarComandoImpactoLoggers(idUsuario, jogo, adicionando: true);
             await loggerRepository.AplicarImpactoEstanteAsync(impacto, cancellationToken);
@@ -241,11 +281,15 @@ public class DiarioService(
                 {
                     IdUsuario = idUsuario,
                     Jogos = favoritos.Jogos.Where(id => id != jogo.IdJogo).ToList(),
-                    JogoDestaquePerfilId = favoritos.JogoDestaquePerfilId == jogo.IdJogo ? null : favoritos.JogoDestaquePerfilId,
+                    JogoDestaquePerfilId =
+                        favoritos.JogoDestaquePerfilId == jogo.IdJogo
+                            ? null
+                            : favoritos.JogoDestaquePerfilId,
                     ExibirNoTopoPerfil = favoritos.ExibirNoTopoPerfil,
-                    ObservacaoDestaque = favoritos.ObservacaoDestaque
+                    ObservacaoDestaque = favoritos.ObservacaoDestaque,
                 },
-                cancellationToken);
+                cancellationToken
+            );
 
             var impacto = regraFav.CriarComandoImpactoLoggers(idUsuario, jogo, adicionando: false);
             await loggerRepository.AplicarImpactoEstanteAsync(impacto, cancellationToken);
@@ -255,23 +299,28 @@ public class DiarioService(
     private async Task SincronizarPretendeJogarSeAusenteAsync(
         int idUsuario,
         JogoCatalogoRespostDto jogo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var pretende = await estanteRepository.ObterPretendeJogarPorUsuarioAsync(idUsuario, cancellationToken);
+        var pretende = await estanteRepository.ObterPretendeJogarPorUsuarioAsync(
+            idUsuario,
+            cancellationToken
+        );
         if (pretende?.Jogos.Contains(jogo.IdJogo) == true || jogo.EmBreve)
         {
             return;
         }
 
         var regra = regraEstanteFactory.Criar("pretende-jogar");
-        var basePretende = pretende ?? new Domain.Dtos.Estantes.Respost.PretendeJogarRespostDto
-        {
-            IdUsuario = idUsuario,
-            Jogos = [],
-            NivelPrioridade = 1,
-            NotificarEmPromocao = true,
-            DataAtualizacao = DateTime.UtcNow
-        };
+        var basePretende = pretende
+            ?? new Domain.Dtos.Estantes.Respost.PretendeJogarRespostDto
+            {
+                IdUsuario = idUsuario,
+                Jogos = [],
+                NivelPrioridade = 1,
+                NotificarEmPromocao = true,
+                DataAtualizacao = DateTime.UtcNow,
+            };
 
         if (basePretende.Jogos.Count >= 200)
         {
@@ -285,9 +334,10 @@ public class DiarioService(
                 Jogos = [.. basePretende.Jogos, jogo.IdJogo],
                 NivelPrioridade = basePretende.NivelPrioridade,
                 NotificarEmPromocao = basePretende.NotificarEmPromocao,
-                MetaAnoConclusao = basePretende.MetaAnoConclusao
+                MetaAnoConclusao = basePretende.MetaAnoConclusao,
             },
-            cancellationToken);
+            cancellationToken
+        );
 
         var impacto = regra.CriarComandoImpactoLoggers(idUsuario, jogo, adicionando: true);
         await loggerRepository.AplicarImpactoEstanteAsync(impacto, cancellationToken);
@@ -295,19 +345,30 @@ public class DiarioService(
 
     private async Task<JogoCatalogoRespostDto> ObterOuSincronizarJogoAsync(
         int steamAppId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var existente = await catalogoRepository.ObterPorSteamAppIdAsync(steamAppId, cancellationToken);
+        var existente = await catalogoRepository.ObterPorSteamAppIdAsync(
+            steamAppId,
+            cancellationToken
+        );
         if (existente is not null)
         {
             return existente;
         }
 
         var detalhes = await steamStoreService.ObterDetalhesJogoAsync(steamAppId, cancellationToken)
-            ?? throw new NotFoundException($"Jogo com SteamAppId {steamAppId} não foi encontrado na Steam.");
+            ?? throw new NotFoundException(
+                $"Jogo com SteamAppId {steamAppId} não foi encontrado na Steam."
+            );
 
         var oferta = CatalogoService.ExtrairOfertaTemporaria(detalhes);
-        await cacheService.SalvarAsync(CatalogoService.ObterChaveOferta(steamAppId), oferta, TtlOfertaTemporaria, cancellationToken);
+        await cacheService.SalvarAsync(
+            CatalogoService.ObterChaveOferta(steamAppId),
+            oferta,
+            TtlOfertaTemporaria,
+            cancellationToken
+        );
 
         return await catalogoRepository.SalvarOuAtualizarAsync(detalhes, cancellationToken);
     }

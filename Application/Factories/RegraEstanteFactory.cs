@@ -29,13 +29,17 @@ public class RegraEstanteFactory(IEnumerable<RegraEstanteCatalogo> regras) : IRe
 
         var normalizado = tipoEstante.Trim().Replace("-", string.Empty).Replace("_", string.Empty);
 
-        if (Enum.TryParse<TipoEstante>(normalizado, ignoreCase: true, out var estanteEnum)
-            && Enum.IsDefined(estanteEnum))
+        if (
+            Enum.TryParse<TipoEstante>(normalizado, ignoreCase: true, out var estanteEnum)
+            && Enum.IsDefined(estanteEnum)
+        )
         {
             return Criar(estanteEnum);
         }
 
         var disponiveis = string.Join(", ", _regras.Values.Select(r => r.ChaveExibicao));
-        throw new ValidationException($"Tipo de estante '{tipoEstante}' inválido. Valores aceitos: {disponiveis}.");
+        throw new ValidationException(
+            $"Tipo de estante '{tipoEstante}' inválido. Valores aceitos: {disponiveis}."
+        );
     }
 }

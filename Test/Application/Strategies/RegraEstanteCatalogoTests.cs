@@ -21,17 +21,25 @@ public class RegraEstanteCatalogoTests
             Desenvolvedora = "Team Cherry",
             Publicadora = "Team Cherry",
             Generos = [Generos.Indie, Generos.Aventura],
-            EmBreve = true
+            EmBreve = true,
         };
 
         EstanteCatalogoRespostDto favoritos = new FavoritosRespostDto { IdUsuario = 1, Jogos = [] };
-        EstanteCatalogoRespostDto pretendeJogar = new PretendeJogarRespostDto { IdUsuario = 1, Jogos = [] };
+        EstanteCatalogoRespostDto pretendeJogar = new PretendeJogarRespostDto
+        {
+            IdUsuario = 1,
+            Jogos = [],
+        };
 
         RegraEstanteCatalogo regraFavoritos = new RegraEstanteFavoritos();
         RegraEstanteCatalogo regraPretendeJogar = new RegraEstantePretendeJogar();
 
-        Assert.Throws<ValidationException>(() => regraFavoritos.ValidarAdicaoJogo(favoritos, jogoEmBreve));
-        var excecao = Record.Exception(() => regraPretendeJogar.ValidarAdicaoJogo(pretendeJogar, jogoEmBreve));
+        Assert.Throws<ValidationException>(() =>
+            regraFavoritos.ValidarAdicaoJogo(favoritos, jogoEmBreve)
+        );
+        var excecao = Record.Exception(() =>
+            regraPretendeJogar.ValidarAdicaoJogo(pretendeJogar, jogoEmBreve)
+        );
         Assert.Null(excecao);
     }
 
@@ -47,25 +55,37 @@ public class RegraEstanteCatalogoTests
             Imagem = "img",
             Desenvolvedora = "CDPR",
             Publicadora = "CDPR",
-            Generos = [Generos.Rpg, Generos.Rpg, Generos.Aventura]
+            Generos = [Generos.Rpg, Generos.Rpg, Generos.Aventura],
         };
 
         RegraEstanteCatalogo regraFavoritos = new RegraEstanteFavoritos();
         RegraEstanteCatalogo regraPretende = new RegraEstantePretendeJogar();
 
-        var impactoAddFav = regraFavoritos.CriarComandoImpactoLoggers(idUsuario: 5, jogo, adicionando: true);
+        var impactoAddFav = regraFavoritos.CriarComandoImpactoLoggers(
+            idUsuario: 5,
+            jogo,
+            adicionando: true
+        );
         Assert.Equal(1, impactoAddFav.DeltaFavoritosJogo);
         Assert.Equal(1, impactoAddFav.DeltaFavoritosGenero);
         Assert.Equal(1, impactoAddFav.DeltaFavoritosUsuario);
         Assert.Equal(0, impactoAddFav.DeltaPretendeJogarJogo);
         Assert.Equal(2, impactoAddFav.Generos.Count);
 
-        var impactoRemFav = regraFavoritos.CriarComandoImpactoLoggers(idUsuario: 5, jogo, adicionando: false);
+        var impactoRemFav = regraFavoritos.CriarComandoImpactoLoggers(
+            idUsuario: 5,
+            jogo,
+            adicionando: false
+        );
         Assert.Equal(-1, impactoRemFav.DeltaFavoritosJogo);
         Assert.Equal(-1, impactoRemFav.DeltaFavoritosGenero);
         Assert.Equal(-1, impactoRemFav.DeltaFavoritosUsuario);
 
-        var impactoAddPretende = regraPretende.CriarComandoImpactoLoggers(idUsuario: 5, jogo, adicionando: true);
+        var impactoAddPretende = regraPretende.CriarComandoImpactoLoggers(
+            idUsuario: 5,
+            jogo,
+            adicionando: true
+        );
         Assert.Equal(1, impactoAddPretende.DeltaPretendeJogarJogo);
         Assert.Equal(1, impactoAddPretende.DeltaPretendeJogarGenero);
         Assert.Equal(0, impactoAddPretende.DeltaFavoritosUsuario);
@@ -83,17 +103,27 @@ public class RegraEstanteCatalogoTests
             Imagem = "img",
             Desenvolvedora = "Team Cherry",
             Publicadora = "Team Cherry",
-            Generos = [Generos.Indie]
+            Generos = [Generos.Indie],
         };
 
         RegraEstanteCatalogo regraFavoritos = new RegraEstanteFavoritos();
-        EstanteCatalogoRespostDto comTres = new FavoritosRespostDto { IdUsuario = 1, Jogos = [1, 2, 3] };
-        EstanteCatalogoRespostDto comQuatro = new FavoritosRespostDto { IdUsuario = 1, Jogos = [1, 2, 3, 4] };
+        EstanteCatalogoRespostDto comTres = new FavoritosRespostDto
+        {
+            IdUsuario = 1,
+            Jogos = [1, 2, 3],
+        };
+        EstanteCatalogoRespostDto comQuatro = new FavoritosRespostDto
+        {
+            IdUsuario = 1,
+            Jogos = [1, 2, 3, 4],
+        };
 
         Assert.Equal(4, regraFavoritos.LimiteMaximoJogos);
         Assert.Null(Record.Exception(() => regraFavoritos.ValidarAdicaoJogo(comTres, jogo)));
 
-        var excecao = Assert.Throws<ValidationException>(() => regraFavoritos.ValidarAdicaoJogo(comQuatro, jogo));
+        var excecao = Assert.Throws<ValidationException>(() =>
+            regraFavoritos.ValidarAdicaoJogo(comQuatro, jogo)
+        );
         Assert.Contains("4 favoritos", excecao.Message);
     }
 }

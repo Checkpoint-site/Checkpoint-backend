@@ -7,7 +7,6 @@ public class GlobalExceptionMiddleware(
     ILogger<GlobalExceptionMiddleware> logger
 )
 {
-
     public async Task InvokeAsync(HttpContext context)
     {
         try
@@ -35,7 +34,7 @@ public class GlobalExceptionMiddleware(
             TypeErrorException => StatusCodes.Status400BadRequest,
             DomainException => StatusCodes.Status422UnprocessableEntity,
             IntegrationException => StatusCodes.Status502BadGateway,
-            _ => StatusCodes.Status500InternalServerError
+            _ => StatusCodes.Status500InternalServerError,
         };
 
         object result = exception switch
@@ -44,13 +43,9 @@ public class GlobalExceptionMiddleware(
             {
                 error = exception.Message,
                 statusCode = context.Response.StatusCode,
-                errors = valEx.Errors
+                errors = valEx.Errors,
             },
-            _ => new
-            {
-                error = exception.Message,
-                statusCode = context.Response.StatusCode
-            }
+            _ => new { error = exception.Message, statusCode = context.Response.StatusCode },
         };
 
         return context.Response.WriteAsJsonAsync(result);

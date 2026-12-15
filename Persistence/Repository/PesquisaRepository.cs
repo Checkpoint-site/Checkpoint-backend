@@ -10,12 +10,13 @@ public class PesquisaRepository(ApplicationDbContext context) : IPesquisaReposit
 {
     public async Task<IReadOnlyList<JogoPesquisaRespostDto>> PesquisarJogosPorNomeAsync(
         PesquisarPorNomeCommandDto command,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var termo = command.Termo.Trim();
 
-        return await context.Jogos
-            .AsNoTracking()
+        return await context
+            .Jogos.AsNoTracking()
             .Where(j => j.Nome.Contains(termo))
             .OrderByDescending(j => j.Nome.StartsWith(termo))
             .ThenByDescending(j => j.TotalAvaliacoes)
@@ -31,19 +32,20 @@ public class PesquisaRepository(ApplicationDbContext context) : IPesquisaReposit
                 Desenvolvedora = j.Desenvolvedora,
                 AnoLancamento = j.AnoLancamento,
                 MediaFogueiras = j.MediaFogueiras,
-                TotalAvaliacoes = j.TotalAvaliacoes
+                TotalAvaliacoes = j.TotalAvaliacoes,
             })
             .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<UsuarioPesquisaRespostDto>> PesquisarUsuariosPorNomeAsync(
         PesquisarPorNomeCommandDto command,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var termo = command.Termo.Trim();
 
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => !u.ContaDeletada && u.Nome.Contains(termo))
             .OrderByDescending(u => u.Nome.StartsWith(termo))
             .ThenByDescending(u => u.QuantidadeSeguidores)
@@ -56,7 +58,7 @@ public class PesquisaRepository(ApplicationDbContext context) : IPesquisaReposit
                 Nome = u.Nome,
                 FotoPerfil = u.FotoPerfil,
                 BiografiaGamer = u.BiografiaGamer,
-                QuantidadeSeguidores = u.QuantidadeSeguidores
+                QuantidadeSeguidores = u.QuantidadeSeguidores,
             })
             .ToListAsync(cancellationToken);
     }

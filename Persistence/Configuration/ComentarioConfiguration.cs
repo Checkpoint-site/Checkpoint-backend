@@ -12,31 +12,24 @@ public class ComentarioConfiguration : IEntityTypeConfiguration<Comentario>
 
         builder.HasKey(c => c.IdComentario);
 
-        builder.Property(c => c.Conteudo)
-            .IsRequired()
-            .HasMaxLength(2000);
+        builder.Property(c => c.Conteudo).IsRequired().HasMaxLength(2000);
 
-        builder.Property(c => c.QuantidadeCurtidas)
-            .IsRequired()
-            .HasDefaultValue(0);
+        builder.Property(c => c.QuantidadeCurtidas).IsRequired().HasDefaultValue(0);
 
-        builder.Property(c => c.TemSpoiler)
-            .IsRequired()
-            .HasDefaultValue(false);
+        builder.Property(c => c.TemSpoiler).IsRequired().HasDefaultValue(false);
 
-        builder.Property(c => c.ComentarioDeletado)
-            .IsRequired()
-            .HasDefaultValue(false);
+        builder.Property(c => c.ComentarioDeletado).IsRequired().HasDefaultValue(false);
 
-        builder.Property(c => c.DataCriacao)
-            .IsRequired();
+        builder.Property(c => c.DataCriacao).IsRequired();
 
-        builder.HasOne<Post>()
+        builder
+            .HasOne<Post>()
             .WithMany()
             .HasForeignKey(c => c.IdPost)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne<Usuario>()
+        builder
+            .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(c => c.IdUsuario)
             .OnDelete(DeleteBehavior.Restrict);

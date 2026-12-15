@@ -11,8 +11,8 @@ public class PostEMediaFogueirasTests
     [Fact]
     public void TodosOsModelosDoDominio_PossuemApenasPropriedadesSemMetodosDeLogica()
     {
-        var modelos = typeof(Post).Assembly
-            .GetTypes()
+        var modelos = typeof(Post)
+            .Assembly.GetTypes()
             .Where(t => t.Namespace == "Domain.Model" && t.IsClass)
             .ToList();
 
@@ -21,14 +21,21 @@ public class PostEMediaFogueirasTests
         foreach (var modelo in modelos)
         {
             var metodosProprios = modelo
-                .GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .GetMethods(
+                    BindingFlags.Public
+                        | BindingFlags.NonPublic
+                        | BindingFlags.Instance
+                        | BindingFlags.Static
+                        | BindingFlags.DeclaredOnly
+                )
                 .Where(m => !m.IsSpecialName)
                 .Select(m => m.Name)
                 .ToList();
 
             Assert.True(
                 metodosProprios.Count == 0,
-                $"O modelo '{modelo.Name}' não deve conter métodos de lógica, mas possui: {string.Join(", ", metodosProprios)}");
+                $"O modelo '{modelo.Name}' não deve conter métodos de lógica, mas possui: {string.Join(", ", metodosProprios)}"
+            );
         }
     }
 
@@ -50,9 +57,13 @@ public class PostEMediaFogueirasTests
     [InlineData(3.7)]
     [InlineData(5.5)]
     [InlineData(-1.0)]
-    public void ValidarFogueiras_RejeitaValoresForaDaEscalaOuSemPassoDeMeiaChama(double notaInvalida)
+    public void ValidarFogueiras_RejeitaValoresForaDaEscalaOuSemPassoDeMeiaChama(
+        double notaInvalida
+    )
     {
-        Assert.Throws<ValidationException>(() => AvaliacaoFogueiraUtil.ValidarFogueiras(notaInvalida));
+        Assert.Throws<ValidationException>(() =>
+            AvaliacaoFogueiraUtil.ValidarFogueiras(notaInvalida)
+        );
     }
 
     [Fact]
@@ -66,10 +77,14 @@ public class PostEMediaFogueirasTests
             Descricao = "Action RPG",
             Imagem = "https://steam/elden.jpg",
             Desenvolvedora = "FromSoftware",
-            Publicadora = "Bandai Namco"
+            Publicadora = "Bandai Namco",
         };
 
-        AvaliacaoFogueiraUtil.AtualizarMediaFogueirasJogo(jogo, somaFogueiras: 13.5, totalAvaliacoes: 3);
+        AvaliacaoFogueiraUtil.AtualizarMediaFogueirasJogo(
+            jogo,
+            somaFogueiras: 13.5,
+            totalAvaliacoes: 3
+        );
         Assert.Equal(4.5, jogo.MediaFogueiras);
         Assert.Equal(3, jogo.TotalAvaliacoes);
 
@@ -78,7 +93,7 @@ public class PostEMediaFogueirasTests
             IdJogo = 1,
             SomaFogueiras = 8.5,
             TotalAvaliacoes = 2,
-            PresencaPost = 1
+            PresencaPost = 1,
         };
         AvaliacaoFogueiraUtil.RecalcularMediaFogueirasLogger(logger);
 
@@ -95,7 +110,7 @@ public class PostEMediaFogueirasTests
             Fogueiras = 4.0,
             Conteudo = "Review inicial",
             TipoPost = [Generos.Rpg],
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
         };
 
         AvaliacaoFogueiraUtil.AtualizarConteudoPost(
@@ -105,7 +120,8 @@ public class PostEMediaFogueirasTests
             conteudo: "O chefe final tem uma trilha sonora inesquecível!",
             statusJornada: StatusJornada.Zerado,
             tags: ["Trilha sonora", "Desafiador", "trilha sonora"],
-            temSpoiler: true);
+            temSpoiler: true
+        );
 
         Assert.Equal(4.5, post.Fogueiras);
         Assert.Equal(StatusJornada.Zerado, post.StatusJornada);
@@ -119,7 +135,7 @@ public class PostEMediaFogueirasTests
             IdUsuario = 11,
             Conteudo = "A segunda fase me pegou de surpresa!",
             TemSpoiler = true,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
         };
 
         Assert.True(comentario.TemSpoiler);

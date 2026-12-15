@@ -12,18 +12,17 @@ public static class ClaimsPrincipalExtensions
             return null;
         }
 
-        var valor = user.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? user.FindFirstValue("sub");
+        var valor = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
 
-        return int.TryParse(valor, out var idUsuario) && idUsuario > 0
-            ? idUsuario
-            : null;
+        return int.TryParse(valor, out var idUsuario) && idUsuario > 0 ? idUsuario : null;
     }
 
     public static int ObterIdUsuarioObrigatorio(this ClaimsPrincipal user)
     {
         return user.ObterIdUsuarioOpcional()
-            ?? throw new AuthenticationException("Não foi possível identificar o usuário autenticado no token.");
+            ?? throw new AuthenticationException(
+                "Não foi possível identificar o usuário autenticado no token."
+            );
     }
 
     public static string? ObterRoleOpcional(this ClaimsPrincipal user)
@@ -33,7 +32,6 @@ public static class ClaimsPrincipalExtensions
             return null;
         }
 
-        return user.FindFirstValue(ClaimTypes.Role)
-            ?? user.FindFirstValue("role");
+        return user.FindFirstValue(ClaimTypes.Role) ?? user.FindFirstValue("role");
     }
 }

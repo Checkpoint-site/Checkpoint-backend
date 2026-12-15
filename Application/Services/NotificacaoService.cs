@@ -20,7 +20,8 @@ public class NotificacaoService(
         bool apenasNaoLidas = false,
         int limite = 30,
         bool incluirPromocoes = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (limite <= 0 || limite > 100)
         {
@@ -31,9 +32,13 @@ public class NotificacaoService(
             idUsuario,
             apenasNaoLidas,
             limite,
-            cancellationToken);
+            cancellationToken
+        );
 
-        var totalNaoLidas = await notificacaoRepository.ContarNaoLidasAsync(idUsuario, cancellationToken);
+        var totalNaoLidas = await notificacaoRepository.ContarNaoLidasAsync(
+            idUsuario,
+            cancellationToken
+        );
 
         bool notificacoesPromocaoAtivas = false;
         IReadOnlyList<PromocaoJogoEstanteResponseDto> promocoes = [];
@@ -44,7 +49,8 @@ public class NotificacaoService(
             {
                 var respostaPromocoes = await estanteService.ObterPromocoesPretendeJogarAsync(
                     idUsuario,
-                    cancellationToken);
+                    cancellationToken
+                );
 
                 notificacoesPromocaoAtivas = respostaPromocoes.NotificacoesAtivas;
                 promocoes = respostaPromocoes.JogosEmPromocao;
@@ -61,25 +67,24 @@ public class NotificacaoService(
             TotalNaoLidas = totalNaoLidas,
             NotificacoesPromocaoAtivas = notificacoesPromocaoAtivas,
             Itens = itens.Select(Mapear).ToList(),
-            Promocoes = promocoes
+            Promocoes = promocoes,
         };
     }
 
     public async Task<ContadorNotificacoesResponseDto> ContarNaoLidasAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var total = await notificacaoRepository.ContarNaoLidasAsync(idUsuario, cancellationToken);
-        return new ContadorNotificacoesResponseDto
-        {
-            TotalNaoLidas = total
-        };
+        return new ContadorNotificacoesResponseDto { TotalNaoLidas = total };
     }
 
     public async Task<NotificacaoResponseDto> MarcarComoLidaAsync(
         int idNotificacao,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idNotificacao <= 0)
         {
@@ -89,34 +94,40 @@ public class NotificacaoService(
         var atualizada = await notificacaoRepository.MarcarComoLidaAsync(
             idNotificacao,
             idUsuario,
-            cancellationToken)
-            ?? throw new NotFoundException("Notificação não encontrada.");
+            cancellationToken
+        ) ?? throw new NotFoundException("Notificação não encontrada.");
 
         return Mapear(atualizada);
     }
 
     public async Task<MarcarTodasLidasResponseDto> MarcarTodasComoLidasAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var marcadas = await notificacaoRepository.MarcarTodasComoLidasAsync(idUsuario, cancellationToken);
-        return new MarcarTodasLidasResponseDto
-        {
-            QuantidadeMarcadas = marcadas
-        };
+        var marcadas = await notificacaoRepository.MarcarTodasComoLidasAsync(
+            idUsuario,
+            cancellationToken
+        );
+        return new MarcarTodasLidasResponseDto { QuantidadeMarcadas = marcadas };
     }
 
     public async Task ExcluirAsync(
         int idNotificacao,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idNotificacao <= 0)
         {
             throw new ValidationException("O identificador da notificação deve ser positivo.");
         }
 
-        var removida = await notificacaoRepository.ExcluirAsync(idNotificacao, idUsuario, cancellationToken);
+        var removida = await notificacaoRepository.ExcluirAsync(
+            idNotificacao,
+            idUsuario,
+            cancellationToken
+        );
         if (!removida)
         {
             throw new NotFoundException("Notificação não encontrada.");
@@ -128,14 +139,19 @@ public class NotificacaoService(
         int idUsuarioQueCurtiu,
         int idPost,
         string? tituloPost,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioAutorPost <= 0 || idUsuarioAutorPost == idUsuarioQueCurtiu)
         {
             return;
         }
 
-        var nomeOrigem = await ResolverNomeUsuarioAsync(idUsuarioQueCurtiu, null, cancellationToken);
+        var nomeOrigem = await ResolverNomeUsuarioAsync(
+            idUsuarioQueCurtiu,
+            null,
+            cancellationToken
+        );
         var tituloNormalizado = LimitarTexto(tituloPost, 90, "sua review");
 
         await notificacaoRepository.CriarAsync(
@@ -147,9 +163,10 @@ public class NotificacaoService(
                 Titulo = "Nova curtida na sua review",
                 Mensagem = $"{nomeOrigem} curtiu sua review \"{tituloNormalizado}\".",
                 LinkDestino = $"/review/{idPost}",
-                IdReferencia = idPost
+                IdReferencia = idPost,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarComentarioPostAsync(
@@ -159,14 +176,19 @@ public class NotificacaoService(
         string? nomeAutorComentario,
         string? tituloPost,
         string trechoComentario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioAutorPost <= 0 || idUsuarioAutorPost == idUsuarioQueComentou)
         {
             return;
         }
 
-        var nomeOrigem = await ResolverNomeUsuarioAsync(idUsuarioQueComentou, nomeAutorComentario, cancellationToken);
+        var nomeOrigem = await ResolverNomeUsuarioAsync(
+            idUsuarioQueComentou,
+            nomeAutorComentario,
+            cancellationToken
+        );
         var tituloNormalizado = LimitarTexto(tituloPost, 70, "sua review");
         var resumoComentario = LimitarTexto(trechoComentario, 140, string.Empty);
 
@@ -183,9 +205,10 @@ public class NotificacaoService(
                 Titulo = "Novo comentário na sua review",
                 Mensagem = mensagem,
                 LinkDestino = $"/review/{idPost}",
-                IdReferencia = idPost
+                IdReferencia = idPost,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarCurtidaComentarioAsync(
@@ -194,14 +217,19 @@ public class NotificacaoService(
         int idPost,
         int idComentario,
         string? trechoComentario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioAutorComentario <= 0 || idUsuarioAutorComentario == idUsuarioQueCurtiu)
         {
             return;
         }
 
-        var nomeOrigem = await ResolverNomeUsuarioAsync(idUsuarioQueCurtiu, null, cancellationToken);
+        var nomeOrigem = await ResolverNomeUsuarioAsync(
+            idUsuarioQueCurtiu,
+            null,
+            cancellationToken
+        );
         var resumo = LimitarTexto(trechoComentario, 100, string.Empty);
         var mensagem = string.IsNullOrEmpty(resumo)
             ? $"{nomeOrigem} curtiu seu comentário."
@@ -216,27 +244,34 @@ public class NotificacaoService(
                 Titulo = "Curtida no seu comentário",
                 Mensagem = mensagem,
                 LinkDestino = $"/review/{idPost}",
-                IdReferencia = idComentario
+                IdReferencia = idComentario,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarNovaSolicitacaoModeradorAsync(
         int idSolicitacao,
         int idUsuarioSolicitante,
         string? nomeSolicitante,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var idsDestinatarios = await notificacaoRepository.ListarIdsModeradoresEAdminsAtivosAsync(
             excluirUsuarioId: idUsuarioSolicitante,
-            cancellationToken);
+            cancellationToken
+        );
 
         if (idsDestinatarios.Count == 0)
         {
             return;
         }
 
-        var nome = await ResolverNomeUsuarioAsync(idUsuarioSolicitante, nomeSolicitante, cancellationToken);
+        var nome = await ResolverNomeUsuarioAsync(
+            idUsuarioSolicitante,
+            nomeSolicitante,
+            cancellationToken
+        );
         var comandos = idsDestinatarios.Select(idDestino => new CriarNotificacaoCommandDto
         {
             IdUsuarioDestino = idDestino,
@@ -245,7 +280,7 @@ public class NotificacaoService(
             Titulo = "Nova solicitação de moderação",
             Mensagem = $"{nome} solicitou acesso para se tornar moderador da comunidade.",
             LinkDestino = "/configuracoes",
-            IdReferencia = idSolicitacao
+            IdReferencia = idSolicitacao,
         });
 
         await notificacaoRepository.CriarEmLoteAsync(comandos, cancellationToken);
@@ -258,7 +293,8 @@ public class NotificacaoService(
         string? nomeAvaliador,
         StatusSolicitacaoModerador novoStatus,
         string? motivoRecusa = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioSolicitante <= 0 || idUsuarioSolicitante == idAvaliador)
         {
@@ -286,7 +322,11 @@ public class NotificacaoService(
                     ? "Sua solicitação para moderador não foi aprovada desta vez."
                     : $"Sua solicitação foi recusada. Motivo: {LimitarTexto(motivoRecusa, 220, string.Empty)}"
             ),
-            _ => (TipoNotificacao.SolicitacaoModeradorPrimeiraAprovacao, string.Empty, string.Empty)
+            _ => (
+                TipoNotificacao.SolicitacaoModeradorPrimeiraAprovacao,
+                string.Empty,
+                string.Empty
+            ),
         };
 
         if (string.IsNullOrEmpty(titulo))
@@ -303,15 +343,17 @@ public class NotificacaoService(
                 Titulo = titulo,
                 Mensagem = mensagem,
                 LinkDestino = "/configuracoes",
-                IdReferencia = idSolicitacao
+                IdReferencia = idSolicitacao,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarRebaixamentoModeradorAsync(
         int idUsuarioAlvo,
         int idAdmin,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioAlvo <= 0 || idUsuarioAlvo == idAdmin)
         {
@@ -327,15 +369,17 @@ public class NotificacaoService(
                 Titulo = "Alteração no seu perfil",
                 Mensagem = "Suas permissões de moderador foram removidas por um administrador.",
                 LinkDestino = "/configuracoes",
-                IdReferencia = idUsuarioAlvo
+                IdReferencia = idUsuarioAlvo,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarNovoSeguidorAsync(
         int idUsuarioSeguido,
         int idUsuarioSeguidor,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioSeguido <= 0 || idUsuarioSeguido == idUsuarioSeguidor)
         {
@@ -353,9 +397,10 @@ public class NotificacaoService(
                 Titulo = "Novo seguidor",
                 Mensagem = $"{nomeOrigem} começou a seguir você.",
                 LinkDestino = $"/perfil/{idUsuarioSeguidor}",
-                IdReferencia = idUsuarioSeguidor
+                IdReferencia = idUsuarioSeguidor,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     public async Task NotificarSpoilerAlteradoPostAsync(
@@ -364,7 +409,8 @@ public class NotificacaoService(
         int idPost,
         string? tituloPost,
         bool temSpoiler,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (idUsuarioAutorPost <= 0 || idUsuarioAutorPost == idAvaliador)
         {
@@ -383,15 +429,17 @@ public class NotificacaoService(
                 Titulo = "Moderação de spoiler na sua review",
                 Mensagem = $"Um moderador {acao} na sua review \"{tituloNormalizado}\".",
                 LinkDestino = $"/review/{idPost}",
-                IdReferencia = idPost
+                IdReferencia = idPost,
             },
-            cancellationToken);
+            cancellationToken
+        );
     }
 
     private async Task<string> ResolverNomeUsuarioAsync(
         int idUsuario,
         string? nomeInformado,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (!string.IsNullOrWhiteSpace(nomeInformado))
         {
@@ -418,20 +466,21 @@ public class NotificacaoService(
         return $"{limpo[..(maxLength - 1)].TrimEnd()}…";
     }
 
-    private static NotificacaoResponseDto Mapear(NotificacaoRespostDto dto) => new()
-    {
-        IdNotificacao = dto.IdNotificacao,
-        Tipo = dto.Tipo.ToString(),
-        Titulo = dto.Titulo,
-        Mensagem = dto.Mensagem,
-        LinkDestino = dto.LinkDestino,
-        IdReferencia = dto.IdReferencia,
-        Lida = dto.Lida,
-        TempoAtras = FormatadorComunidadeUtil.FormatarTempoAtras(dto.DataCriacao),
-        DataCriacao = dto.DataCriacao,
-        DataLeitura = dto.DataLeitura,
-        IdUsuarioOrigem = dto.IdUsuarioOrigem,
-        NomeUsuarioOrigem = dto.NomeUsuarioOrigem,
-        FotoPerfilUsuarioOrigem = dto.FotoPerfilUsuarioOrigem
-    };
+    private static NotificacaoResponseDto Mapear(NotificacaoRespostDto dto) =>
+        new()
+        {
+            IdNotificacao = dto.IdNotificacao,
+            Tipo = dto.Tipo.ToString(),
+            Titulo = dto.Titulo,
+            Mensagem = dto.Mensagem,
+            LinkDestino = dto.LinkDestino,
+            IdReferencia = dto.IdReferencia,
+            Lida = dto.Lida,
+            TempoAtras = FormatadorComunidadeUtil.FormatarTempoAtras(dto.DataCriacao),
+            DataCriacao = dto.DataCriacao,
+            DataLeitura = dto.DataLeitura,
+            IdUsuarioOrigem = dto.IdUsuarioOrigem,
+            NomeUsuarioOrigem = dto.NomeUsuarioOrigem,
+            FotoPerfilUsuarioOrigem = dto.FotoPerfilUsuarioOrigem,
+        };
 }

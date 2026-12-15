@@ -12,11 +12,10 @@ public class StrategyFactoriesTests
     [Fact]
     public void BuscaCatalogoStrategyFactory_ResolvePorEnumEPorStringERetornaPadraoNome()
     {
-        var factory = new BuscaCatalogoStrategyFactory(
-        [
+        var factory = new BuscaCatalogoStrategyFactory([
             new BuscaPorNomeStrategy(),
             new BuscaPorAnoStrategy(),
-            new BuscaPorAutorStrategy()
+            new BuscaPorAutorStrategy(),
         ]);
 
         Assert.IsType<BuscaPorNomeStrategy>(factory.Criar((string?)null));
@@ -28,11 +27,10 @@ public class StrategyFactoriesTests
     [Fact]
     public void AlgoritmoCuradoriaFactory_ResolvePorEnumEComHifenERetornaPadraoPopularidade()
     {
-        var factory = new AlgoritmoCuradoriaFactory(
-        [
+        var factory = new AlgoritmoCuradoriaFactory([
             new AlgoritmoPopularidadeJogo(),
             new AlgoritmoTendenciaGenero(),
-            new AlgoritmoCustoBeneficio()
+            new AlgoritmoCustoBeneficio(),
         ]);
 
         Assert.IsType<AlgoritmoPopularidadeJogo>(factory.Criar((string?)null));
@@ -45,10 +43,9 @@ public class StrategyFactoriesTests
     [Fact]
     public void RegraEstanteFactory_ResolvePorEnumEComHifenEBloqueiaEstanteInvalida()
     {
-        var factory = new RegraEstanteFactory(
-        [
+        var factory = new RegraEstanteFactory([
             new RegraEstanteFavoritos(),
-            new RegraEstantePretendeJogar()
+            new RegraEstantePretendeJogar(),
         ]);
 
         Assert.IsType<RegraEstanteFavoritos>(factory.Criar(TipoEstante.Favoritos));

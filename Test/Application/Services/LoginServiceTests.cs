@@ -12,7 +12,8 @@ namespace Test.Application.Services;
 [Collection("Sequential")]
 public class LoginServiceTests : IDisposable
 {
-    private const string ChaveSecretaTeste = "ChaveSecretaSuperSeguraParaTestesComMaisDe32Caracteres!";
+    private const string ChaveSecretaTeste =
+        "ChaveSecretaSuperSeguraParaTestesComMaisDe32Caracteres!";
 
     public LoginServiceTests()
     {
@@ -33,7 +34,8 @@ public class LoginServiceTests : IDisposable
         public Task<LoginRespostDto?> LoginRepositoryAsync(LoginCommandsDto command)
         {
             var usuario = _usuarios.FirstOrDefault(u =>
-                u.Email.Equals(command.Email, StringComparison.OrdinalIgnoreCase));
+                u.Email.Equals(command.Email, StringComparison.OrdinalIgnoreCase)
+            );
 
             return Task.FromResult(usuario);
         }
@@ -51,17 +53,13 @@ public class LoginServiceTests : IDisposable
             Id = 1,
             Email = "cloud@midgar.com",
             Senha = senhaHash,
-            TipoPerfil = TipoPerfilUsuario.Regular
+            TipoPerfil = TipoPerfilUsuario.Regular,
         };
         fakeRepo.Adicionar(usuario);
 
         var service = new LoginService(fakeRepo);
 
-        var request = new LoginRequestDto
-        {
-            Email = "cloud@midgar.com",
-            Senha = senhaPura
-        };
+        var request = new LoginRequestDto { Email = "cloud@midgar.com", Senha = senhaPura };
 
         var resultado = await service.AutenticarAsync(request);
 
@@ -82,19 +80,17 @@ public class LoginServiceTests : IDisposable
             Email = "suspenso@checkpoint.com",
             Senha = senhaHash,
             TipoPerfil = TipoPerfilUsuario.Regular,
-            SuspensoAte = DateTime.UtcNow.AddDays(5)
+            SuspensoAte = DateTime.UtcNow.AddDays(5),
         };
         fakeRepo.Adicionar(usuario);
 
         var service = new LoginService(fakeRepo);
 
-        var request = new LoginRequestDto
-        {
-            Email = "suspenso@checkpoint.com",
-            Senha = senhaPura
-        };
+        var request = new LoginRequestDto { Email = "suspenso@checkpoint.com", Senha = senhaPura };
 
-        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => service.AutenticarAsync(request));
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            service.AutenticarAsync(request)
+        );
         Assert.StartsWith("Esta conta está suspensa até ", ex.Message);
         Assert.Contains(DateTime.UtcNow.AddDays(5).ToString("dd/MM/yyyy"), ex.Message);
     }
@@ -108,10 +104,12 @@ public class LoginServiceTests : IDisposable
         var request = new LoginRequestDto
         {
             Email = "fantasma@midgar.com",
-            Senha = "QualquerSenha123!"
+            Senha = "QualquerSenha123!",
         };
 
-        var ex = await Assert.ThrowsAsync<AuthenticationException>(() => service.AutenticarAsync(request));
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.AutenticarAsync(request)
+        );
         Assert.Equal("E-mail ou senha inválidos.", ex.Message);
     }
 
@@ -126,19 +124,17 @@ public class LoginServiceTests : IDisposable
             Id = 1,
             Email = "tifa@midgar.com",
             Senha = senhaCorretaHash,
-            TipoPerfil = TipoPerfilUsuario.Regular
+            TipoPerfil = TipoPerfilUsuario.Regular,
         };
         fakeRepo.Adicionar(usuario);
 
         var service = new LoginService(fakeRepo);
 
-        var request = new LoginRequestDto
-        {
-            Email = "tifa@midgar.com",
-            Senha = "SenhaErrada123!"
-        };
+        var request = new LoginRequestDto { Email = "tifa@midgar.com", Senha = "SenhaErrada123!" };
 
-        var ex = await Assert.ThrowsAsync<AuthenticationException>(() => service.AutenticarAsync(request));
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(() =>
+            service.AutenticarAsync(request)
+        );
         Assert.Equal("E-mail ou senha inválidos.", ex.Message);
     }
 }

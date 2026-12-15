@@ -13,22 +13,61 @@ public class PesquisaServiceTests
     {
         public readonly List<JogoPesquisaRespostDto> Jogos =
         [
-            new() { IdJogo = 1, SteamAppId = 367520, Nome = "Hollow Knight", Imagem = "hk.jpg", Desenvolvedora = "Team Cherry", AnoLancamento = 2017, MediaFogueiras = 4.66, TotalAvaliacoes = 12 },
-            new() { IdJogo = 2, SteamAppId = 1030300, Nome = "Hollow Knight: Silksong", Imagem = "silk.jpg", Desenvolvedora = "Team Cherry", AnoLancamento = 2025 },
-            new() { IdJogo = 3, SteamAppId = 1145360, Nome = "Hades", Imagem = "hades.jpg", Desenvolvedora = "Supergiant Games", AnoLancamento = 2020 }
+            new()
+            {
+                IdJogo = 1,
+                SteamAppId = 367520,
+                Nome = "Hollow Knight",
+                Imagem = "hk.jpg",
+                Desenvolvedora = "Team Cherry",
+                AnoLancamento = 2017,
+                MediaFogueiras = 4.66,
+                TotalAvaliacoes = 12,
+            },
+            new()
+            {
+                IdJogo = 2,
+                SteamAppId = 1030300,
+                Nome = "Hollow Knight: Silksong",
+                Imagem = "silk.jpg",
+                Desenvolvedora = "Team Cherry",
+                AnoLancamento = 2025,
+            },
+            new()
+            {
+                IdJogo = 3,
+                SteamAppId = 1145360,
+                Nome = "Hades",
+                Imagem = "hades.jpg",
+                Desenvolvedora = "Supergiant Games",
+                AnoLancamento = 2020,
+            },
         ];
 
         public readonly List<UsuarioPesquisaRespostDto> Usuarios =
         [
-            new() { IdUsuario = 1, Nome = "Bruno Diniz", QuantidadeSeguidores = 10 },
-            new() { IdUsuario = 2, Nome = "HollowFan", QuantidadeSeguidores = 3 }
+            new()
+            {
+                IdUsuario = 1,
+                Nome = "Bruno Diniz",
+                QuantidadeSeguidores = 10,
+            },
+            new()
+            {
+                IdUsuario = 2,
+                Nome = "HollowFan",
+                QuantidadeSeguidores = 3,
+            },
         ];
 
         public int ChamadasJogos { get; private set; }
         public int ChamadasUsuarios { get; private set; }
         public PesquisarPorNomeCommandDto? UltimoCommand { get; private set; }
 
-        public Task<IReadOnlyList<JogoPesquisaRespostDto>> PesquisarJogosPorNomeAsync(PesquisarPorNomeCommandDto command, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<JogoPesquisaRespostDto>> PesquisarJogosPorNomeAsync(
+            PesquisarPorNomeCommandDto command,
+            CancellationToken cancellationToken = default
+        )
         {
             ChamadasJogos++;
             UltimoCommand = command;
@@ -39,7 +78,10 @@ public class PesquisaServiceTests
             return Task.FromResult(resultado);
         }
 
-        public Task<IReadOnlyList<UsuarioPesquisaRespostDto>> PesquisarUsuariosPorNomeAsync(PesquisarPorNomeCommandDto command, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<UsuarioPesquisaRespostDto>> PesquisarUsuariosPorNomeAsync(
+            PesquisarPorNomeCommandDto command,
+            CancellationToken cancellationToken = default
+        )
         {
             ChamadasUsuarios++;
             UltimoCommand = command;
@@ -57,7 +99,9 @@ public class PesquisaServiceTests
         var repo = new FakePesquisaRepository();
         var service = new PesquisaService(repo);
 
-        var resposta = await service.PesquisarAsync(new PesquisarRequestDto { Termo = "  hollow " });
+        var resposta = await service.PesquisarAsync(
+            new PesquisarRequestDto { Termo = "  hollow " }
+        );
 
         Assert.Equal("hollow", resposta.Termo);
         Assert.Equal("todos", resposta.Tipo);
@@ -73,7 +117,9 @@ public class PesquisaServiceTests
         var repo = new FakePesquisaRepository();
         var service = new PesquisaService(repo);
 
-        var resposta = await service.PesquisarAsync(new PesquisarRequestDto { Termo = "hollow", Tipo = "jogos" });
+        var resposta = await service.PesquisarAsync(
+            new PesquisarRequestDto { Termo = "hollow", Tipo = "jogos" }
+        );
 
         Assert.Equal("jogos", resposta.Tipo);
         Assert.Equal(1, repo.ChamadasJogos);
@@ -87,7 +133,9 @@ public class PesquisaServiceTests
         var repo = new FakePesquisaRepository();
         var service = new PesquisaService(repo);
 
-        var resposta = await service.PesquisarAsync(new PesquisarRequestDto { Termo = "bruno", Tipo = "usuarios" });
+        var resposta = await service.PesquisarAsync(
+            new PesquisarRequestDto { Termo = "bruno", Tipo = "usuarios" }
+        );
 
         Assert.Equal("usuarios", resposta.Tipo);
         Assert.Equal(0, repo.ChamadasJogos);
@@ -105,7 +153,14 @@ public class PesquisaServiceTests
         var repo = new FakePesquisaRepository();
         var service = new PesquisaService(repo);
 
-        await service.PesquisarAsync(new PesquisarRequestDto { Termo = "ha", Tipo = "jogos", Limite = limite });
+        await service.PesquisarAsync(
+            new PesquisarRequestDto
+            {
+                Termo = "ha",
+                Tipo = "jogos",
+                Limite = limite,
+            }
+        );
 
         Assert.Equal(esperado, repo.UltimoCommand!.Limite);
     }
@@ -118,7 +173,8 @@ public class PesquisaServiceTests
         var service = new PesquisaService(new FakePesquisaRepository());
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            service.PesquisarAsync(new PesquisarRequestDto { Termo = termo }));
+            service.PesquisarAsync(new PesquisarRequestDto { Termo = termo })
+        );
     }
 
     [Fact]
@@ -127,6 +183,7 @@ public class PesquisaServiceTests
         var service = new PesquisaService(new FakePesquisaRepository());
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            service.PesquisarAsync(new PesquisarRequestDto { Termo = "hollow", Tipo = "posts" }));
+            service.PesquisarAsync(new PesquisarRequestDto { Termo = "hollow", Tipo = "posts" })
+        );
     }
 }

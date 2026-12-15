@@ -25,31 +25,52 @@ public class FallbackJogosAleatoriosTests
         public readonly List<JogoCatalogoRespostDto> Jogos = [];
         public int ChamadasSalvar { get; private set; }
 
-        public Task<JogoCatalogoRespostDto?> ObterPorIdAsync(int idJogo, CancellationToken ct = default) =>
-            Task.FromResult(Jogos.FirstOrDefault(j => j.IdJogo == idJogo));
+        public Task<JogoCatalogoRespostDto?> ObterPorIdAsync(
+            int idJogo,
+            CancellationToken ct = default
+        ) => Task.FromResult(Jogos.FirstOrDefault(j => j.IdJogo == idJogo));
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorIdsAsync(IEnumerable<int> idsJogos, CancellationToken ct = default)
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorIdsAsync(
+            IEnumerable<int> idsJogos,
+            CancellationToken ct = default
+        )
         {
             var set = idsJogos.ToHashSet();
-            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Where(j => set.Contains(j.IdJogo)).ToList());
+            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(
+                Jogos.Where(j => set.Contains(j.IdJogo)).ToList()
+            );
         }
 
-        public Task<JogoCatalogoRespostDto?> ObterPorSteamAppIdAsync(int steamAppId, CancellationToken ct = default) =>
-            Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
+        public Task<JogoCatalogoRespostDto?> ObterPorSteamAppIdAsync(
+            int steamAppId,
+            CancellationToken ct = default
+        ) => Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorSteamAppIdsAsync(IEnumerable<int> steamAppIds, CancellationToken ct = default)
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorSteamAppIdsAsync(
+            IEnumerable<int> steamAppIds,
+            CancellationToken ct = default
+        )
         {
             var set = steamAppIds.ToHashSet();
-            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Where(j => set.Contains(j.SteamAppId)).ToList());
+            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(
+                Jogos.Where(j => set.Contains(j.SteamAppId)).ToList()
+            );
         }
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> BuscarCandidatosLocaisAsync(BuscarCandidatosLocaisCommandDto command, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.ToList());
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> BuscarCandidatosLocaisAsync(
+            BuscarCandidatosLocaisCommandDto command,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.ToList());
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ListarCatalogoLocalAsync(int limite = 60, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Take(limite).ToList());
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ListarCatalogoLocalAsync(
+            int limite = 60,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Take(limite).ToList());
 
-        public Task<JogoCatalogoRespostDto> SalvarOuAtualizarAsync(DetalhesJogoSteamDto detalhesSteam, CancellationToken ct = default)
+        public Task<JogoCatalogoRespostDto> SalvarOuAtualizarAsync(
+            DetalhesJogoSteamDto detalhesSteam,
+            CancellationToken ct = default
+        )
         {
             ChamadasSalvar++;
             var novo = new JogoCatalogoRespostDto
@@ -66,7 +87,7 @@ public class FallbackJogosAleatoriosTests
                 NotaMetacritic = detalhesSteam.NotaMetacritic,
                 TotalRecomendacoes = detalhesSteam.TotalRecomendacoes,
                 Gratuito = detalhesSteam.Gratuito,
-                EmBreve = detalhesSteam.EmBreve
+                EmBreve = detalhesSteam.EmBreve,
             };
             Jogos.Add(novo);
             return Task.FromResult(novo);
@@ -78,13 +99,19 @@ public class FallbackJogosAleatoriosTests
         public readonly Dictionary<Generos, GeneroLoggerRespostDto> Generos = [];
         public readonly Dictionary<int, JogoLoggerRespostDto> Jogos = [];
 
-        public Task<IReadOnlyList<GeneroLoggerRespostDto>> ObterGeneroLoggersAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<GeneroLoggerRespostDto>>(Generos.Values.ToList());
+        public Task<IReadOnlyList<GeneroLoggerRespostDto>> ObterGeneroLoggersAsync(
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<GeneroLoggerRespostDto>>(Generos.Values.ToList());
 
-        public Task<JogoLoggerRespostDto?> ObterJogoLoggerAsync(int idJogo, CancellationToken ct = default) =>
-            Task.FromResult(Jogos.TryGetValue(idJogo, out var l) ? l : null);
+        public Task<JogoLoggerRespostDto?> ObterJogoLoggerAsync(
+            int idJogo,
+            CancellationToken ct = default
+        ) => Task.FromResult(Jogos.TryGetValue(idJogo, out var l) ? l : null);
 
-        public Task<IReadOnlyDictionary<int, JogoLoggerRespostDto>> ObterJogoLoggersPorJogosAsync(IEnumerable<int> idsJogos, CancellationToken ct = default)
+        public Task<IReadOnlyDictionary<int, JogoLoggerRespostDto>> ObterJogoLoggersPorJogosAsync(
+            IEnumerable<int> idsJogos,
+            CancellationToken ct = default
+        )
         {
             var set = idsJogos.ToHashSet();
             IReadOnlyDictionary<int, JogoLoggerRespostDto> dict = Jogos
@@ -93,78 +120,128 @@ public class FallbackJogosAleatoriosTests
             return Task.FromResult(dict);
         }
 
-        public Task AplicarImpactoEstanteAsync(ImpactoEngajamentoEstanteCommandDto command, CancellationToken ct = default) =>
-            Task.CompletedTask;
+        public Task AplicarImpactoEstanteAsync(
+            ImpactoEngajamentoEstanteCommandDto command,
+            CancellationToken ct = default
+        ) => Task.CompletedTask;
 
-        public Task SincronizarAvaliacoesJogoEUsuarioAsync(int idJogo, int idUsuario, IReadOnlyList<Generos> generosJogo, int deltaPostsGenero = 0, CancellationToken ct = default) =>
-            Task.CompletedTask;
+        public Task SincronizarAvaliacoesJogoEUsuarioAsync(
+            int idJogo,
+            int idUsuario,
+            IReadOnlyList<Generos> generosJogo,
+            int deltaPostsGenero = 0,
+            CancellationToken ct = default
+        ) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<UsuarioPopularComunidadeDto>> ObterUsuariosPopularesAsync(int limite = 10, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<UsuarioPopularComunidadeDto>>([]);
+        public Task<IReadOnlyList<UsuarioPopularComunidadeDto>> ObterUsuariosPopularesAsync(
+            int limite = 10,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<UsuarioPopularComunidadeDto>>([]);
     }
 
     private sealed class FakePostRepo : IPostRepository
     {
-        public Task<PostDetalheRespostDto?> ObterPorIdAsync(int idPost, int? idUsuarioAtual = null, CancellationToken ct = default) =>
-            Task.FromResult<PostDetalheRespostDto?>(null);
+        public Task<PostDetalheRespostDto?> ObterPorIdAsync(
+            int idPost,
+            int? idUsuarioAtual = null,
+            CancellationToken ct = default
+        ) => Task.FromResult<PostDetalheRespostDto?>(null);
 
-        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarRecentesAsync(int limite = 20, int? idUsuarioAtual = null, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
+        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarRecentesAsync(
+            int limite = 20,
+            int? idUsuarioAtual = null,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
 
-        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorJogoAsync(int idJogo, string? ordenacao = null, int? idUsuarioAtual = null, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
+        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorJogoAsync(
+            int idJogo,
+            string? ordenacao = null,
+            int? idUsuarioAtual = null,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
 
-        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorUsuarioAsync(int idUsuario, int? idUsuarioAtual = null, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
+        public Task<IReadOnlyList<PostDetalheRespostDto>> ListarPorUsuarioAsync(
+            int idUsuario,
+            int? idUsuarioAtual = null,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<PostDetalheRespostDto>>([]);
 
-        public Task<(PostDetalheRespostDto Post, bool FoiCriadoNovo)> SalvarOuAtualizarDoUsuarioNoJogoAsync(SalvarPostCommandDto command, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<(
+            PostDetalheRespostDto Post,
+            bool FoiCriadoNovo
+        )> SalvarOuAtualizarDoUsuarioNoJogoAsync(
+            SalvarPostCommandDto command,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
 
-        public Task<bool> RemoverComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
+        public Task<bool> RemoverComentarioAsync(
+            int idComentario,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(false);
 
-            Task.FromResult(false);
+        public Task<bool> ExcluirAsync(
+            int idPost,
+            int idUsuarioSolicitante,
+            bool podeModerar = false,
+            CancellationToken ct = default
+        ) => Task.FromResult(false);
 
+        public Task<ResultadoCurtidaRespostDto> AlternarCurtidaPostAsync(
+            int idPost,
+            int idUsuario,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
 
-        public Task<bool> ExcluirAsync(int idPost, int idUsuarioSolicitante, bool podeModerar = false, CancellationToken ct = default) =>
-            Task.FromResult(false);
+        public Task<IReadOnlyList<ComentarioRespostDto>> ListarComentariosPorPostAsync(
+            int idPost,
+            int? idUsuarioAtual = null,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<ComentarioRespostDto>>([]);
 
-        public Task<ResultadoCurtidaRespostDto> AlternarCurtidaPostAsync(int idPost, int idUsuario, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<ComentarioRespostDto> AdicionarComentarioAsync(
+            CriarComentarioCommandDto command,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<ComentarioRespostDto>> ListarComentariosPorPostAsync(int idPost, int? idUsuarioAtual = null, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<ComentarioRespostDto>>([]);
+        public Task<ResultadoCurtidaRespostDto> AlternarCurtidaComentarioAsync(
+            int idComentario,
+            int idUsuario,
+            CancellationToken ct = default
+        ) => throw new NotSupportedException();
 
-        public Task<ComentarioRespostDto> AdicionarComentarioAsync(CriarComentarioCommandDto command, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<ResultadoCurtidaRespostDto> AlternarCurtidaComentarioAsync(int idComentario, int idUsuario, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<FaixaDistribuicaoFogueirasDto>> ObterDistribuicaoFogueirasJogoAsync(int idJogo, CancellationToken ct = default) =>
+        public Task<
+            IReadOnlyList<FaixaDistribuicaoFogueirasDto>
+        > ObterDistribuicaoFogueirasJogoAsync(int idJogo, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<FaixaDistribuicaoFogueirasDto>>([]);
     }
 
     private sealed class FakeSteamService : ISteamStoreService
     {
-        public DestaquesSteamDto Destaques { get; set; } = new()
-        {
-            MaisVendidos = [],
-            Lancamentos = [],
-            OfertasEspeciais = [],
-            EmBreve = []
-        };
+        public DestaquesSteamDto Destaques { get; set; } =
+            new()
+            {
+                MaisVendidos = [],
+                Lancamentos = [],
+                OfertasEspeciais = [],
+                EmBreve = [],
+            };
 
         public readonly Dictionary<int, DetalhesJogoSteamDto> DetalhesPorAppId = [];
         public readonly List<ItemBuscaSteamDto> ResultadosBusca = [];
         public bool FalharDetalhes { get; set; }
 
-        public Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarJogosAsync(string jogoBuscado, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<ItemBuscaSteamDto>>(ResultadosBusca);
+        public Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarJogosAsync(
+            string jogoBuscado,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<ItemBuscaSteamDto>>(ResultadosBusca);
 
         public Task<DestaquesSteamDto> ObterDestaquesAsync(CancellationToken ct = default) =>
             Task.FromResult(Destaques);
 
-        public Task<DetalhesJogoSteamDto?> ObterDetalhesJogoAsync(int steamAppId, CancellationToken ct = default)
+        public Task<DetalhesJogoSteamDto?> ObterDetalhesJogoAsync(
+            int steamAppId,
+            CancellationToken ct = default
+        )
         {
             if (FalharDetalhes)
             {
@@ -182,7 +259,12 @@ public class FallbackJogosAleatoriosTests
         public Task<T?> ObterAsync<T>(string chave, CancellationToken ct = default) =>
             Task.FromResult(Armazenamento.TryGetValue(chave, out var v) && v is T t ? t : default);
 
-        public Task SalvarAsync<T>(string chave, T valor, TimeSpan expiracao, CancellationToken ct = default)
+        public Task SalvarAsync<T>(
+            string chave,
+            T valor,
+            TimeSpan expiracao,
+            CancellationToken ct = default
+        )
         {
             if (valor is not null)
             {
@@ -214,7 +296,7 @@ public class FallbackJogosAleatoriosTests
                         ImagemCapaUrl = "https://steam/1245620.jpg",
                         PrecoOriginalCentavos = 22990,
                         PrecoFinalCentavos = 16093,
-                        PercentualDesconto = 30
+                        PercentualDesconto = 30,
                     },
                     new ItemDestaqueSteamDto
                     {
@@ -223,8 +305,8 @@ public class FallbackJogosAleatoriosTests
                         ImagemCapaUrl = "https://steam/1086940.jpg",
                         PrecoOriginalCentavos = 19999,
                         PrecoFinalCentavos = 19999,
-                        PercentualDesconto = 0
-                    }
+                        PercentualDesconto = 0,
+                    },
                 ],
                 OfertasEspeciais =
                 [
@@ -235,8 +317,8 @@ public class FallbackJogosAleatoriosTests
                         ImagemCapaUrl = "https://steam/367520.jpg",
                         PrecoOriginalCentavos = 4699,
                         PrecoFinalCentavos = 2349,
-                        PercentualDesconto = 50
-                    }
+                        PercentualDesconto = 50,
+                    },
                 ],
                 Lancamentos =
                 [
@@ -246,11 +328,11 @@ public class FallbackJogosAleatoriosTests
                         Nome = "HELLDIVERS 2",
                         ImagemCapaUrl = "https://steam/553850.jpg",
                         PrecoOriginalCentavos = 19950,
-                        PrecoFinalCentavos = 19950
-                    }
+                        PrecoFinalCentavos = 19950,
+                    },
                 ],
-                EmBreve = []
-            }
+                EmBreve = [],
+            },
         };
 
         steam.DetalhesPorAppId[1245620] = new DetalhesJogoSteamDto
@@ -267,7 +349,7 @@ public class FallbackJogosAleatoriosTests
             TotalRecomendacoes = 650000,
             PrecoOriginalCentavos = 22990,
             PrecoFinalCentavos = 16093,
-            PercentualDesconto = 30
+            PercentualDesconto = 30,
         };
 
         steam.DetalhesPorAppId[1086940] = new DetalhesJogoSteamDto
@@ -283,7 +365,7 @@ public class FallbackJogosAleatoriosTests
             NotaMetacritic = 96,
             TotalRecomendacoes = 580000,
             PrecoOriginalCentavos = 19999,
-            PrecoFinalCentavos = 19999
+            PrecoFinalCentavos = 19999,
         };
 
         steam.DetalhesPorAppId[367520] = new DetalhesJogoSteamDto
@@ -300,7 +382,7 @@ public class FallbackJogosAleatoriosTests
             TotalRecomendacoes = 340000,
             PrecoOriginalCentavos = 4699,
             PrecoFinalCentavos = 2349,
-            PercentualDesconto = 50
+            PercentualDesconto = 50,
         };
 
         steam.DetalhesPorAppId[553850] = new DetalhesJogoSteamDto
@@ -316,7 +398,7 @@ public class FallbackJogosAleatoriosTests
             NotaMetacritic = 82,
             TotalRecomendacoes = 420000,
             PrecoOriginalCentavos = 19950,
-            PrecoFinalCentavos = 19950
+            PrecoFinalCentavos = 19950,
         };
 
         return steam;
@@ -330,11 +412,10 @@ public class FallbackJogosAleatoriosTests
         var loggerRepo = new FakeLoggerRepo();
         var steam = CriarSteamComJogosRelevantes();
         var cache = new FakeCache();
-        var algoritmoFactory = new AlgoritmoCuradoriaFactory(
-        [
+        var algoritmoFactory = new AlgoritmoCuradoriaFactory([
             new AlgoritmoPopularidadeJogo(),
             new AlgoritmoTendenciaGenero(),
-            new AlgoritmoCustoBeneficio()
+            new AlgoritmoCustoBeneficio(),
         ]);
 
         var vitrineService = new VitrineService(
@@ -343,7 +424,8 @@ public class FallbackJogosAleatoriosTests
             loggerRepo,
             steam,
             cache,
-            algoritmoFactory);
+            algoritmoFactory
+        );
 
         // 1. Banco vazio -> /vitrine/home não persiste nada no SQL e sinaliza vitrine sem jogos locais
         var homeVazia = await vitrineService.ObterVitrineHomeAsync();
@@ -352,7 +434,10 @@ public class FallbackJogosAleatoriosTests
         Assert.Equal(0, catalogoRepo.ChamadasSalvar);
 
         // 2. /vitrine/fallback retorna destaques, Top 10, seções de gênero e slug 'coop' sem poluir o banco SQL
-        var fallback = await vitrineService.ObterVitrineFallbackAsync(limite: 12, algoritmo: "popularidade");
+        var fallback = await vitrineService.ObterVitrineFallbackAsync(
+            limite: 12,
+            algoritmo: "popularidade"
+        );
 
         Assert.NotEmpty(fallback.Destaques);
         Assert.Equal(0, catalogoRepo.ChamadasSalvar);
@@ -386,49 +471,58 @@ public class FallbackJogosAleatoriosTests
             loggerRepo,
             steam,
             cache,
-            new BuscaCatalogoStrategyFactory([new BuscaPorNomeStrategy(), new BuscaPorAnoStrategy(), new BuscaPorAutorStrategy()]),
-            new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo(), new AlgoritmoTendenciaGenero(), new AlgoritmoCustoBeneficio()]));
+            new BuscaCatalogoStrategyFactory([
+                new BuscaPorNomeStrategy(),
+                new BuscaPorAnoStrategy(),
+                new BuscaPorAutorStrategy(),
+            ]),
+            new AlgoritmoCuradoriaFactory([
+                new AlgoritmoPopularidadeJogo(),
+                new AlgoritmoTendenciaGenero(),
+                new AlgoritmoCustoBeneficio(),
+            ])
+        );
 
         // Caso 1: Banco vazio -> steam-fallback
-        var descobertaSemBanco = await catalogoService.ObterJogosAleatoriosAsync(new ObterJogosAleatoriosRequestDto
-        {
-            Limite = 4,
-            Algoritmo = "popularidade"
-        });
+        var descobertaSemBanco = await catalogoService.ObterJogosAleatoriosAsync(
+            new ObterJogosAleatoriosRequestDto { Limite = 4, Algoritmo = "popularidade" }
+        );
 
         Assert.Equal("steam-fallback", descobertaSemBanco.OrigemDados);
         Assert.Equal(4, descobertaSemBanco.TotalResultados);
 
         // Caso 2: Apenas 1 jogo no banco, pedindo 4 -> hibrido (sem duplicar SteamAppId)
-        catalogoRepo.Jogos.Add(new JogoCatalogoRespostDto
-        {
-            IdJogo = 10,
-            SteamAppId = 1245620,
-            Nome = "Elden Ring",
-            Descricao = "No banco local",
-            Imagem = "https://steam/1245620.jpg",
-            Desenvolvedora = "FromSoftware",
-            Publicadora = "Bandai Namco",
-            Generos = [Generos.Rpg],
-            MediaFogueiras = 4.5,
-            TotalAvaliacoes = 2
-        });
+        catalogoRepo.Jogos.Add(
+            new JogoCatalogoRespostDto
+            {
+                IdJogo = 10,
+                SteamAppId = 1245620,
+                Nome = "Elden Ring",
+                Descricao = "No banco local",
+                Imagem = "https://steam/1245620.jpg",
+                Desenvolvedora = "FromSoftware",
+                Publicadora = "Bandai Namco",
+                Generos = [Generos.Rpg],
+                MediaFogueiras = 4.5,
+                TotalAvaliacoes = 2,
+            }
+        );
 
-        var descobertaHibrida = await catalogoService.ObterJogosAleatoriosAsync(new ObterJogosAleatoriosRequestDto
-        {
-            Limite = 4
-        });
+        var descobertaHibrida = await catalogoService.ObterJogosAleatoriosAsync(
+            new ObterJogosAleatoriosRequestDto { Limite = 4 }
+        );
 
         Assert.Equal("hibrido", descobertaHibrida.OrigemDados);
         Assert.Equal(4, descobertaHibrida.TotalResultados);
         Assert.Equal(4, descobertaHibrida.Itens.Select(i => i.SteamAppId).Distinct().Count());
-        Assert.Contains(descobertaHibrida.Itens, i => i.SteamAppId == 1245620 && i.IdJogo == 10 && i.MediaFogueiras == 4.5);
+        Assert.Contains(descobertaHibrida.Itens, i =>
+            i.SteamAppId == 1245620 && i.IdJogo == 10 && i.MediaFogueiras == 4.5
+        );
 
         // Caso 3: Limite atendido integralmente pelo banco local -> banco-local
-        var descobertaLocal = await catalogoService.ObterJogosAleatoriosAsync(new ObterJogosAleatoriosRequestDto
-        {
-            Limite = 1
-        });
+        var descobertaLocal = await catalogoService.ObterJogosAleatoriosAsync(
+            new ObterJogosAleatoriosRequestDto { Limite = 1 }
+        );
 
         Assert.Equal("banco-local", descobertaLocal.OrigemDados);
         Assert.Single(descobertaLocal.Itens);
@@ -436,7 +530,10 @@ public class FallbackJogosAleatoriosTests
 
         // Validação de limites inválidos
         await Assert.ThrowsAsync<ValidationException>(() =>
-            catalogoService.ObterJogosAleatoriosAsync(new ObterJogosAleatoriosRequestDto { Limite = 0 }));
+            catalogoService.ObterJogosAleatoriosAsync(
+                new ObterJogosAleatoriosRequestDto { Limite = 0 }
+            )
+        );
     }
 
     [Fact]
@@ -463,7 +560,7 @@ public class FallbackJogosAleatoriosTests
             Publicadora = "Pub",
             Generos = [Generos.Rpg],
             NotaMetacritic = 95,
-            TotalRecomendacoes = 500000
+            TotalRecomendacoes = 500000,
         };
 
         var aclamadoB = aclamadoA with { SteamAppId = 2, Nome = "Clássico Aclamado B" };
@@ -479,7 +576,7 @@ public class FallbackJogosAleatoriosTests
             Publicadora = "Pub",
             Generos = [],
             NotaMetacritic = 40,
-            TotalRecomendacoes = 0
+            TotalRecomendacoes = 0,
         };
 
         var algoritmo = new AlgoritmoPopularidadeJogo();
@@ -488,7 +585,7 @@ public class FallbackJogosAleatoriosTests
         {
             (aclamadoA, 1.0),
             (aclamadoB, 1.0),
-            (obscuro, 0.5)
+            (obscuro, 0.5),
         };
 
         var primeirosColocados = new HashSet<int>();
@@ -498,7 +595,8 @@ public class FallbackJogosAleatoriosTests
                 entradas,
                 algoritmo,
                 contexto,
-                new Random(seed));
+                new Random(seed)
+            );
 
             primeirosColocados.Add(ranking[0].SteamAppId);
             Assert.Equal(3, ranking[^1].SteamAppId);

@@ -14,16 +14,40 @@ public class LimpezaCatalogoServiceTests
     {
         public readonly List<JogoVerificacaoLimpezaDto> Jogos =
         [
-            new() { IdJogo = 1, SteamAppId = 367520, Nome = "Hollow Knight" },
-            new() { IdJogo = 2, SteamAppId = 598190, Nome = "Hollow Knight - Official Soundtrack" },
-            new() { IdJogo = 3, SteamAppId = 916000, Nome = "Hollow Knight - Gods & Nightmares" },
-            new() { IdJogo = 4, SteamAppId = 256320, Nome = "LEGO Marvel DLC: Super Pack" }
+            new()
+            {
+                IdJogo = 1,
+                SteamAppId = 367520,
+                Nome = "Hollow Knight",
+            },
+            new()
+            {
+                IdJogo = 2,
+                SteamAppId = 598190,
+                Nome = "Hollow Knight - Official Soundtrack",
+            },
+            new()
+            {
+                IdJogo = 3,
+                SteamAppId = 916000,
+                Nome = "Hollow Knight - Gods & Nightmares",
+            },
+            new()
+            {
+                IdJogo = 4,
+                SteamAppId = 256320,
+                Nome = "LEGO Marvel DLC: Super Pack",
+            },
         ];
 
         public readonly HashSet<int> IdsComVinculo = [4];
         public readonly List<int> IdsRemovidos = [];
 
-        public Task<IReadOnlyList<JogoVerificacaoLimpezaDto>> ListarLoteAsync(int aPartirDeIdJogo, int tamanhoLote, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<JogoVerificacaoLimpezaDto>> ListarLoteAsync(
+            int aPartirDeIdJogo,
+            int tamanhoLote,
+            CancellationToken cancellationToken = default
+        )
         {
             IReadOnlyList<JogoVerificacaoLimpezaDto> lote = Jogos
                 .Where(j => j.IdJogo > aPartirDeIdJogo)
@@ -33,13 +57,20 @@ public class LimpezaCatalogoServiceTests
             return Task.FromResult(lote);
         }
 
-        public Task<JogoVerificacaoLimpezaDto?> ObterPorSteamAppIdAsync(int steamAppId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
+        public Task<JogoVerificacaoLimpezaDto?> ObterPorSteamAppIdAsync(
+            int steamAppId,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
 
-        public Task<bool> PossuiVinculosAsync(int idJogo, CancellationToken cancellationToken = default) =>
-            Task.FromResult(IdsComVinculo.Contains(idJogo));
+        public Task<bool> PossuiVinculosAsync(
+            int idJogo,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(IdsComVinculo.Contains(idJogo));
 
-        public Task<ResultadoRemocaoJogo> RemoverSeSemVinculosAsync(int idJogo, CancellationToken cancellationToken = default)
+        public Task<ResultadoRemocaoJogo> RemoverSeSemVinculosAsync(
+            int idJogo,
+            CancellationToken cancellationToken = default
+        )
         {
             if (IdsComVinculo.Contains(idJogo))
             {
@@ -64,13 +95,16 @@ public class LimpezaCatalogoServiceTests
             [367520] = "game",
             [598190] = "music",
             [916000] = "music",
-            [256320] = "dlc"
+            [256320] = "dlc",
         };
 
         public readonly Dictionary<int, int> FalhasRestantes = [];
         public int Consultas { get; private set; }
 
-        public Task<string?> ObterTipoAppAsync(int steamAppId, CancellationToken cancellationToken = default)
+        public Task<string?> ObterTipoAppAsync(
+            int steamAppId,
+            CancellationToken cancellationToken = default
+        )
         {
             Consultas++;
             if (FalhasRestantes.TryGetValue(steamAppId, out var falhas) && falhas > 0)
@@ -83,14 +117,13 @@ public class LimpezaCatalogoServiceTests
         }
     }
 
-    private static LimpezaCatalogoService CriarServico(FakeLimpezaRepository repo, FakeClassificacaoSteam steam) =>
-        new(repo, steam) { EsperaAposFalha = TimeSpan.Zero };
+    private static LimpezaCatalogoService CriarServico(
+        FakeLimpezaRepository repo,
+        FakeClassificacaoSteam steam
+    ) => new(repo, steam) { EsperaAposFalha = TimeSpan.Zero };
 
-    private static VerificarCatalogoRequestDto SemAtraso(int tamanhoLote = 100) => new()
-    {
-        AtrasoEntreConsultas = TimeSpan.Zero,
-        TamanhoLote = tamanhoLote
-    };
+    private static VerificarCatalogoRequestDto SemAtraso(int tamanhoLote = 100) =>
+        new() { AtrasoEntreConsultas = TimeSpan.Zero, TamanhoLote = tamanhoLote };
 
     [Fact]
     public async Task VerificarAsync_ListaNaoJogosSemApagarNada()
@@ -101,7 +134,10 @@ public class LimpezaCatalogoServiceTests
         var relatorio = await service.VerificarAsync(SemAtraso(tamanhoLote: 2));
 
         Assert.Equal(4, relatorio.Analisados);
-        Assert.Equal([598190, 916000, 256320], relatorio.NaoJogos.Select(i => i.SteamAppId).ToArray());
+        Assert.Equal(
+            [598190, 916000, 256320],
+            relatorio.NaoJogos.Select(i => i.SteamAppId).ToArray()
+        );
         Assert.True(relatorio.NaoJogos.Single(i => i.SteamAppId == 256320).PossuiVinculos);
         Assert.Empty(relatorio.FalhasConsulta);
         Assert.Empty(repo.IdsRemovidos);
@@ -140,7 +176,13 @@ public class LimpezaCatalogoServiceTests
         var repo = new FakeLimpezaRepository();
         var service = CriarServico(repo, new FakeClassificacaoSteam());
 
-        var resultado = await service.RemoverNaoJogosAsync([598190, 916000, 256320, 367520, 999999]);
+        var resultado = await service.RemoverNaoJogosAsync([
+            598190,
+            916000,
+            256320,
+            367520,
+            999999,
+        ]);
 
         Assert.Equal([598190, 916000], resultado.Removidos.ToArray());
         Assert.Equal([256320], resultado.MantidosPorVinculos.ToArray());

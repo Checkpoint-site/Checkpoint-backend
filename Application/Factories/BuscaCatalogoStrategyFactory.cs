@@ -5,7 +5,8 @@ using Domain.Exceptions.Common;
 
 namespace Application.Factories;
 
-public class BuscaCatalogoStrategyFactory(IEnumerable<EstrategiaBuscaCatalogo> estrategias) : IBuscaCatalogoStrategyFactory
+public class BuscaCatalogoStrategyFactory(IEnumerable<EstrategiaBuscaCatalogo> estrategias)
+    : IBuscaCatalogoStrategyFactory
 {
     private readonly IReadOnlyDictionary<TipoBuscaCatalogo, EstrategiaBuscaCatalogo> _estrategias =
         estrategias.ToDictionary(e => e.TipoBusca);
@@ -29,13 +30,17 @@ public class BuscaCatalogoStrategyFactory(IEnumerable<EstrategiaBuscaCatalogo> e
 
         var normalizado = tipo.Trim().Replace("-", string.Empty).Replace("_", string.Empty);
 
-        if (Enum.TryParse<TipoBuscaCatalogo>(normalizado, ignoreCase: true, out var tipoEnum)
-            && Enum.IsDefined(tipoEnum))
+        if (
+            Enum.TryParse<TipoBuscaCatalogo>(normalizado, ignoreCase: true, out var tipoEnum)
+            && Enum.IsDefined(tipoEnum)
+        )
         {
             return Criar(tipoEnum);
         }
 
         var disponiveis = string.Join(", ", _estrategias.Values.Select(e => e.ChaveExibicao));
-        throw new ValidationException($"Tipo de busca '{tipo}' inválido. Valores aceitos: {disponiveis}.");
+        throw new ValidationException(
+            $"Tipo de busca '{tipo}' inválido. Valores aceitos: {disponiveis}."
+        );
     }
 }

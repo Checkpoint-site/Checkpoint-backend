@@ -13,5 +13,5 @@ public enum Generos
     Simulacao = 28,
     MassivoMultiplayer = 29,
     GratuitoParaJogar = 37,
-    AcessoAntecipado = 70
+    AcessoAntecipado = 70,
 }

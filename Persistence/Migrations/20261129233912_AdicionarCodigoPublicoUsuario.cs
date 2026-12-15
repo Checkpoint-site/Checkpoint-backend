@@ -17,10 +17,12 @@ namespace Persistence.Migrations
                 unicode: false,
                 maxLength: 12,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: ""
+            );
 
             // Backfill: gera um código público aleatório (base62) para cada usuário existente.
-            migrationBuilder.Sql(@"
+            migrationBuilder.Sql(
+                @"
 DECLARE @alfabeto varchar(62) = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 DECLARE @id int;
 DECLARE @codigo varchar(12);
@@ -51,25 +53,23 @@ END;
 
 CLOSE cursor_usuarios;
 DEALLOCATE cursor_usuarios;
-");
+"
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_Usuarios_CodigoPublico",
                 table: "Usuarios",
                 column: "CodigoPublico",
-                unique: true);
+                unique: true
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Usuarios_CodigoPublico",
-                table: "Usuarios");
+            migrationBuilder.DropIndex(name: "IX_Usuarios_CodigoPublico", table: "Usuarios");
 
-            migrationBuilder.DropColumn(
-                name: "CodigoPublico",
-                table: "Usuarios");
+            migrationBuilder.DropColumn(name: "CodigoPublico", table: "Usuarios");
         }
     }
 }

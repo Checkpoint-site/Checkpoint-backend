@@ -37,27 +37,35 @@ public static class CalorEngajamentoUtil
         }
     }
 
-    public static double PesoEvento(EventoEngajamentoJogoRespostDto evento) => evento.Tipo switch
-    {
-        TipoEventoEngajamento.Review => 3.0 + ((Math.Clamp(evento.Nota ?? 3.0, 0.0, 5.0) - 3.0) * 0.5),
-        TipoEventoEngajamento.Zerado => 2.0,
-        TipoEventoEngajamento.RegistroDiario => 1.2,
-        TipoEventoEngajamento.CurtidaReview => 0.6,
-        TipoEventoEngajamento.Abandonado => -1.5,
-        _ => 0.0
-    };
+    public static double PesoEvento(EventoEngajamentoJogoRespostDto evento) =>
+        evento.Tipo switch
+        {
+            TipoEventoEngajamento.Review => 3.0
+                + ((Math.Clamp(evento.Nota ?? 3.0, 0.0, 5.0) - 3.0) * 0.5),
+            TipoEventoEngajamento.Zerado => 2.0,
+            TipoEventoEngajamento.RegistroDiario => 1.2,
+            TipoEventoEngajamento.CurtidaReview => 0.6,
+            TipoEventoEngajamento.Abandonado => -1.5,
+            _ => 0.0,
+        };
 
     public static SinaisRecentes Calcular(
         IEnumerable<EventoEngajamentoJogoRespostDto> eventos,
         IReadOnlyDictionary<int, IReadOnlyList<Generos>> generosPorJogo,
-        DateTime agoraUtc)
+        DateTime agoraUtc
+    )
     {
         var porJogo = new Dictionary<int, double>();
 
         foreach (var evento in eventos)
         {
-            var contribuicao = PesoEvento(evento)
-                * PontuacaoEngajamentoRegra.FatorDecaimento(evento.DataEvento, agoraUtc, MeiaVidaDias);
+            var contribuicao =
+                PesoEvento(evento)
+                * PontuacaoEngajamentoRegra.FatorDecaimento(
+                    evento.DataEvento,
+                    agoraUtc,
+                    MeiaVidaDias
+                );
             porJogo[evento.IdJogo] = porJogo.GetValueOrDefault(evento.IdJogo) + contribuicao;
         }
 
@@ -90,11 +98,15 @@ public static class CalorEngajamentoUtil
         IRecomendacaoRepository recomendacaoRepository,
         ICatalogoRepository catalogoRepository,
         ICatalogoCacheService cacheService,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
-            var emCache = await cacheService.ObterAsync<SinaisRecentes>(ChaveCache, cancellationToken);
+            var emCache = await cacheService.ObterAsync<SinaisRecentes>(
+                ChaveCache,
+                cancellationToken
+            );
             if (emCache is not null)
             {
                 return emCache;
@@ -106,13 +118,19 @@ public static class CalorEngajamentoUtil
         }
 
         var agora = DateTime.UtcNow;
-        var eventos = await recomendacaoRepository.ListarEventosRecentesAsync(agora.AddDays(-JanelaDias), cancellationToken);
+        var eventos = await recomendacaoRepository.ListarEventosRecentesAsync(
+            agora.AddDays(-JanelaDias),
+            cancellationToken
+        );
         if (eventos.Count == 0)
         {
             return new SinaisRecentes();
         }
 
-        var jogos = await catalogoRepository.ObterPorIdsAsync(eventos.Select(e => e.IdJogo).Distinct(), cancellationToken);
+        var jogos = await catalogoRepository.ObterPorIdsAsync(
+            eventos.Select(e => e.IdJogo).Distinct(),
+            cancellationToken
+        );
         var generosPorJogo = jogos.ToDictionary(j => j.IdJogo, j => j.Generos);
         var sinais = Calcular(eventos, generosPorJogo, agora);
 

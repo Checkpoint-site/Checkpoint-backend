@@ -9,5 +9,6 @@ public record AvaliacaoSalvaResponseDto
     public PostResponseDto? ReviewPublicada { get; init; }
     public double MediaFogueirasJogo { get; init; }
     public int TotalAvaliacoesJogo { get; init; }
-    public IReadOnlyList<FaixaDistribuicaoFogueirasResponseDto> DistribuicaoFogueiras { get; init; } = [];
+    public IReadOnlyList<FaixaDistribuicaoFogueirasResponseDto> DistribuicaoFogueiras { get; init; } =
+    [];
 }

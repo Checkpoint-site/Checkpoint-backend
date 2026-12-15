@@ -13,7 +13,10 @@ public static class PesoInteracaoUtil
     public const double PesoMinimo = -5.0;
     public const double PesoMaximo = 8.0;
 
-    public static double Calcular(InteracaoUsuarioJogoRespostDto interacao, double mediaNotasUsuario)
+    public static double Calcular(
+        InteracaoUsuarioJogoRespostDto interacao,
+        double mediaNotasUsuario
+    )
     {
         double peso = 0.0;
 
@@ -27,7 +30,7 @@ public static class PesoInteracaoUtil
             StatusJornada.Zerado => 2.0,
             StatusJornada.Jogando => 1.5,
             StatusJornada.Abandonado => -2.0,
-            _ => 0.0
+            _ => 0.0,
         };
 
         if (interacao.Jogado && interacao.Status is null)
@@ -48,12 +51,11 @@ public static class PesoInteracaoUtil
         return Math.Clamp(peso, PesoMinimo, PesoMaximo);
     }
 
-    public static double CalcularMediaNotas(IEnumerable<InteracaoUsuarioJogoRespostDto> interacoesUsuario)
+    public static double CalcularMediaNotas(
+        IEnumerable<InteracaoUsuarioJogoRespostDto> interacoesUsuario
+    )
     {
-        var notas = interacoesUsuario
-            .Where(i => i.Nota is > 0)
-            .Select(i => i.Nota!.Value)
-            .ToList();
+        var notas = interacoesUsuario.Where(i => i.Nota is > 0).Select(i => i.Nota!.Value).ToList();
 
         return notas.Count > 0 ? notas.Average() : 3.0;
     }

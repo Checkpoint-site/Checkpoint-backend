@@ -7,5 +7,6 @@ public interface IPesquisaService
 {
     Task<PesquisaResponseDto> PesquisarAsync(
         PesquisarRequestDto request,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

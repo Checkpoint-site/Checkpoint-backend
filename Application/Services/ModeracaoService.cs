@@ -34,7 +34,8 @@ public class ModeracaoService(
         int idPost,
         int idAtor,
         MotivoModeracaoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var motivo = ValidarMotivo(request.Motivo);
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
@@ -54,15 +55,18 @@ public class ModeracaoService(
         var notificacoes = new List<CriarNotificacaoCommandDto>();
         if (autor.Id != ator.Id)
         {
-            notificacoes.Add(new CriarNotificacaoCommandDto
-            {
-                IdUsuarioDestino = autor.Id,
-                IdUsuarioOrigem = ator.Id,
-                Tipo = TipoNotificacao.PostRemovidoPorModeracao,
-                Titulo = "Sua review foi removida",
-                Mensagem = $"Sua review \"{titulo}\" foi removida pela moderação. Motivo: {motivo}",
-                IdReferencia = post.IdPost
-            });
+            notificacoes.Add(
+                new CriarNotificacaoCommandDto
+                {
+                    IdUsuarioDestino = autor.Id,
+                    IdUsuarioOrigem = ator.Id,
+                    Tipo = TipoNotificacao.PostRemovidoPorModeracao,
+                    Titulo = "Sua review foi removida",
+                    Mensagem =
+                        $"Sua review \"{titulo}\" foi removida pela moderação. Motivo: {motivo}",
+                    IdReferencia = post.IdPost,
+                }
+            );
         }
 
         await RegistrarAsync(
@@ -73,14 +77,16 @@ public class ModeracaoService(
             notificacoes,
             alvo: autor,
             idPost: post.IdPost,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task RemoverComentarioAsync(
         int idComentario,
         int idAtor,
         MotivoModeracaoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var motivo = ValidarMotivo(request.Motivo);
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
@@ -100,16 +106,19 @@ public class ModeracaoService(
         var notificacoes = new List<CriarNotificacaoCommandDto>();
         if (autor.Id != ator.Id)
         {
-            notificacoes.Add(new CriarNotificacaoCommandDto
-            {
-                IdUsuarioDestino = autor.Id,
-                IdUsuarioOrigem = ator.Id,
-                Tipo = TipoNotificacao.ComentarioRemovidoPorModeracao,
-                Titulo = "Seu comentário foi removido",
-                Mensagem = $"Seu comentário \"{trecho}\" foi removido pela moderação. Motivo: {motivo}",
-                LinkDestino = $"/review/{comentario.IdPost}",
-                IdReferencia = comentario.IdComentario
-            });
+            notificacoes.Add(
+                new CriarNotificacaoCommandDto
+                {
+                    IdUsuarioDestino = autor.Id,
+                    IdUsuarioOrigem = ator.Id,
+                    Tipo = TipoNotificacao.ComentarioRemovidoPorModeracao,
+                    Titulo = "Seu comentário foi removido",
+                    Mensagem =
+                        $"Seu comentário \"{trecho}\" foi removido pela moderação. Motivo: {motivo}",
+                    LinkDestino = $"/review/{comentario.IdPost}",
+                    IdReferencia = comentario.IdComentario,
+                }
+            );
         }
 
         await RegistrarAsync(
@@ -122,14 +131,16 @@ public class ModeracaoService(
             idPost: comentario.IdPost,
             idComentario: comentario.IdComentario,
             linkAdmins: $"/review/{comentario.IdPost}",
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task<PostSpoilerResponseDto> AlterarSpoilerPostAsync(
         int idPost,
         int idAtor,
         AlterarSpoilerPostRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
 
@@ -147,18 +158,22 @@ public class ModeracaoService(
         var notificacoes = new List<CriarNotificacaoCommandDto>();
         if (autor.Id != ator.Id)
         {
-            notificacoes.Add(new CriarNotificacaoCommandDto
-            {
-                IdUsuarioDestino = autor.Id,
-                IdUsuarioOrigem = ator.Id,
-                Tipo = TipoNotificacao.SpoilerAlteradoNoPost,
-                Titulo = post.TemSpoiler ? "Spoiler marcado na sua review" : "Aviso de spoiler removido",
-                Mensagem = post.TemSpoiler
-                    ? $"A moderação marcou sua review \"{titulo}\" como spoiler. Ela agora aparece censurada até o leitor escolher ver."
-                    : $"A moderação removeu o aviso de spoiler da sua review \"{titulo}\".",
-                LinkDestino = $"/review/{post.IdPost}",
-                IdReferencia = post.IdPost
-            });
+            notificacoes.Add(
+                new CriarNotificacaoCommandDto
+                {
+                    IdUsuarioDestino = autor.Id,
+                    IdUsuarioOrigem = ator.Id,
+                    Tipo = TipoNotificacao.SpoilerAlteradoNoPost,
+                    Titulo = post.TemSpoiler
+                        ? "Spoiler marcado na sua review"
+                        : "Aviso de spoiler removido",
+                    Mensagem = post.TemSpoiler
+                        ? $"A moderação marcou sua review \"{titulo}\" como spoiler. Ela agora aparece censurada até o leitor escolher ver."
+                        : $"A moderação removeu o aviso de spoiler da sua review \"{titulo}\".",
+                    LinkDestino = $"/review/{post.IdPost}",
+                    IdReferencia = post.IdPost,
+                }
+            );
         }
 
         await RegistrarAsync(
@@ -170,13 +185,14 @@ public class ModeracaoService(
             alvo: autor,
             idPost: post.IdPost,
             linkAdmins: $"/review/{post.IdPost}",
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
 
         return new PostSpoilerResponseDto
         {
             IdPost = post.IdPost,
             Titulo = post.Titulo,
-            TemSpoiler = post.TemSpoiler
+            TemSpoiler = post.TemSpoiler,
         };
     }
 
@@ -184,7 +200,8 @@ public class ModeracaoService(
         int idComentario,
         int idAtor,
         AlterarSpoilerComentarioRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
 
@@ -202,18 +219,22 @@ public class ModeracaoService(
         var notificacoes = new List<CriarNotificacaoCommandDto>();
         if (autor.Id != ator.Id)
         {
-            notificacoes.Add(new CriarNotificacaoCommandDto
-            {
-                IdUsuarioDestino = autor.Id,
-                IdUsuarioOrigem = ator.Id,
-                Tipo = TipoNotificacao.SpoilerAlteradoNoComentario,
-                Titulo = comentario.TemSpoiler ? "Spoiler marcado no seu comentário" : "Aviso de spoiler removido",
-                Mensagem = comentario.TemSpoiler
-                    ? $"A moderação marcou seu comentário \"{trecho}\" como spoiler."
-                    : $"A moderação removeu o aviso de spoiler do seu comentário \"{trecho}\".",
-                LinkDestino = $"/review/{comentario.IdPost}",
-                IdReferencia = comentario.IdComentario
-            });
+            notificacoes.Add(
+                new CriarNotificacaoCommandDto
+                {
+                    IdUsuarioDestino = autor.Id,
+                    IdUsuarioOrigem = ator.Id,
+                    Tipo = TipoNotificacao.SpoilerAlteradoNoComentario,
+                    Titulo = comentario.TemSpoiler
+                        ? "Spoiler marcado no seu comentário"
+                        : "Aviso de spoiler removido",
+                    Mensagem = comentario.TemSpoiler
+                        ? $"A moderação marcou seu comentário \"{trecho}\" como spoiler."
+                        : $"A moderação removeu o aviso de spoiler do seu comentário \"{trecho}\".",
+                    LinkDestino = $"/review/{comentario.IdPost}",
+                    IdReferencia = comentario.IdComentario,
+                }
+            );
         }
 
         await RegistrarAsync(
@@ -226,13 +247,14 @@ public class ModeracaoService(
             idPost: comentario.IdPost,
             idComentario: comentario.IdComentario,
             linkAdmins: $"/review/{comentario.IdPost}",
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
 
         return new ComentarioSpoilerResponseDto
         {
             IdComentario = comentario.IdComentario,
             IdPost = comentario.IdPost,
-            TemSpoiler = comentario.TemSpoiler
+            TemSpoiler = comentario.TemSpoiler,
         };
     }
 
@@ -241,7 +263,8 @@ public class ModeracaoService(
     public async Task<SituacaoUsuarioModeracaoResponseDto> ObterSituacaoUsuarioAsync(
         int idUsuarioAlvo,
         int idAtor,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
         var alvo = await ObterAlvoAsync(idUsuarioAlvo, cancellationToken);
@@ -252,7 +275,8 @@ public class ModeracaoService(
         int idUsuarioAlvo,
         int idAtor,
         SuspenderUsuarioRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var motivo = ValidarMotivo(request.Motivo);
         if (request.DuracaoHoras < 1 || request.DuracaoHoras > DuracaoMaximaSuspensaoHoras)
@@ -277,8 +301,8 @@ public class ModeracaoService(
                 IdUsuarioOrigem = ator.Id,
                 Tipo = TipoNotificacao.ContaSuspensa,
                 Titulo = "Sua conta recebeu uma penalidade",
-                Mensagem = $"Sua conta ficará suspensa por {duracao}, até {ate}. Motivo: {motivo}"
-            }
+                Mensagem = $"Sua conta ficará suspensa por {duracao}, até {ate}. Motivo: {motivo}",
+            },
         };
 
         await RegistrarAsync(
@@ -288,7 +312,8 @@ public class ModeracaoService(
             motivo,
             notificacoes,
             alvo: alvo,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
 
         return MapearSituacao(ator, alvo);
     }
@@ -296,7 +321,8 @@ public class ModeracaoService(
     public async Task<SituacaoUsuarioModeracaoResponseDto> RemoverSuspensaoAsync(
         int idUsuarioAlvo,
         int idAtor,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var ator = await ObterModeradorAtivoAsync(idAtor, cancellationToken);
         var alvo = await ObterAlvoAsync(idUsuarioAlvo, cancellationToken);
@@ -317,8 +343,9 @@ public class ModeracaoService(
                 IdUsuarioOrigem = ator.Id,
                 Tipo = TipoNotificacao.SuspensaoRemovida,
                 Titulo = "Penalidade encerrada",
-                Mensagem = "A moderação encerrou a penalidade da sua conta. Você já pode voltar a usar o Checkpoint."
-            }
+                Mensagem =
+                    "A moderação encerrou a penalidade da sua conta. Você já pode voltar a usar o Checkpoint.",
+            },
         };
 
         await RegistrarAsync(
@@ -328,7 +355,8 @@ public class ModeracaoService(
             motivo: null,
             notificacoes,
             alvo: alvo,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
 
         return MapearSituacao(ator, alvo);
     }
@@ -337,7 +365,8 @@ public class ModeracaoService(
         int idUsuarioAlvo,
         int idAdmin,
         MotivoModeracaoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var motivo = ValidarMotivo(request.Motivo);
         var admin = await ObterAdminAtivoAsync(idAdmin, cancellationToken);
@@ -347,7 +376,13 @@ public class ModeracaoService(
         var nomeAlvo = alvo.Nome;
 
         // O e-mail é bloqueado antes da exclusão: a exclusão troca o e-mail por um marcador.
-        await emailBanidoRepository.BanirAsync(alvo.Email, alvo.Id, admin.Id, motivo, cancellationToken);
+        await emailBanidoRepository.BanirAsync(
+            alvo.Email,
+            alvo.Id,
+            admin.Id,
+            motivo,
+            cancellationToken
+        );
         await contaRepository.MarcarContaDeletadaAsync(alvo.Id, cancellationToken);
 
         await RegistrarAsync(
@@ -357,13 +392,15 @@ public class ModeracaoService(
             motivo,
             [],
             alvo: alvo,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task RebaixarModeradorAsync(
         int idUsuarioAlvo,
         int idAdmin,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var admin = await ObterAdminAtivoAsync(idAdmin, cancellationToken);
         var alvo = await ObterAlvoAsync(idUsuarioAlvo, cancellationToken);
@@ -376,7 +413,10 @@ public class ModeracaoService(
 
         alvo.TipoPerfil = TipoPerfilUsuario.Regular;
 
-        var solicitacaoAprovada = await repository.ObterUltimaSolicitacaoAprovadaAsync(alvo.Id, cancellationToken);
+        var solicitacaoAprovada = await repository.ObterUltimaSolicitacaoAprovadaAsync(
+            alvo.Id,
+            cancellationToken
+        );
         if (solicitacaoAprovada is not null)
         {
             solicitacaoAprovada.Status = StatusSolicitacaoModerador.Revogada;
@@ -391,9 +431,10 @@ public class ModeracaoService(
                 IdUsuarioOrigem = admin.Id,
                 Tipo = TipoNotificacao.ModeradorRebaixado,
                 Titulo = "Você não é mais moderador",
-                Mensagem = $"{admin.Nome} removeu seu acesso de moderação. Obrigado por ajudar a cuidar da comunidade!",
-                LinkDestino = LinkPainelModeracao
-            }
+                Mensagem =
+                    $"{admin.Nome} removeu seu acesso de moderação. Obrigado por ajudar a cuidar da comunidade!",
+                LinkDestino = LinkPainelModeracao,
+            },
         };
 
         await RegistrarAsync(
@@ -403,55 +444,63 @@ public class ModeracaoService(
             motivo: null,
             notificacoes,
             alvo: alvo,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<AcaoModeracaoResponseDto>> ListarHistoricoAsync(
         int idAdmin,
         int limite = 50,
         int? idUsuarioAlvo = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         await ObterAdminAtivoAsync(idAdmin, cancellationToken);
 
         var acoes = await repository.ListarHistoricoAsync(
             Math.Clamp(limite, 1, LimiteMaximoHistorico),
             idUsuarioAlvo,
-            cancellationToken);
+            cancellationToken
+        );
 
-        return acoes.Select(a => new AcaoModeracaoResponseDto
-        {
-            Id = a.Id,
-            Tipo = a.Tipo.ToString(),
-            IdModerador = a.IdModerador,
-            NomeModerador = a.NomeModerador,
-            PerfilModerador = a.PerfilModerador.ToString(),
-            IdUsuarioAlvo = a.IdUsuarioAlvo,
-            NomeUsuarioAlvo = a.NomeUsuarioAlvo,
-            CodigoUsuarioAlvo = a.CodigoUsuarioAlvo,
-            IdPost = a.IdPost,
-            IdComentario = a.IdComentario,
-            Motivo = a.Motivo,
-            Descricao = a.Descricao,
-            DataCriacao = a.DataCriacao
-        }).ToList();
+        return acoes
+            .Select(a => new AcaoModeracaoResponseDto
+            {
+                Id = a.Id,
+                Tipo = a.Tipo.ToString(),
+                IdModerador = a.IdModerador,
+                NomeModerador = a.NomeModerador,
+                PerfilModerador = a.PerfilModerador.ToString(),
+                IdUsuarioAlvo = a.IdUsuarioAlvo,
+                NomeUsuarioAlvo = a.NomeUsuarioAlvo,
+                CodigoUsuarioAlvo = a.CodigoUsuarioAlvo,
+                IdPost = a.IdPost,
+                IdComentario = a.IdComentario,
+                Motivo = a.Motivo,
+                Descricao = a.Descricao,
+                DataCriacao = a.DataCriacao,
+            })
+            .ToList();
     }
 
     public async Task<IReadOnlyList<ModeradorResponseDto>> ListarModeradoresAsync(
         int idAdmin,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         await ObterAdminAtivoAsync(idAdmin, cancellationToken);
 
         var moderadores = await repository.ListarModeradoresAsync(cancellationToken);
-        return moderadores.Select(m => new ModeradorResponseDto
-        {
-            Id = m.Id,
-            Nome = m.Nome,
-            CodigoPublico = m.CodigoPublico,
-            FotoPerfil = m.FotoPerfil,
-            TotalAcoes = m.TotalAcoes
-        }).ToList();
+        return moderadores
+            .Select(m => new ModeradorResponseDto
+            {
+                Id = m.Id,
+                Nome = m.Nome,
+                CodigoPublico = m.CodigoPublico,
+                FotoPerfil = m.FotoPerfil,
+                TotalAcoes = m.TotalAcoes,
+            })
+            .ToList();
     }
 
     // ---------- Apoio ----------
@@ -466,7 +515,8 @@ public class ModeracaoService(
         int? idPost = null,
         int? idComentario = null,
         string? linkAdmins = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         // Administradores acompanham tudo o que a moderação faz (menos o próprio autor da ação).
         var idsAdmins = await repository.ListarIdsAdminsAtivosAsync(ator.Id, cancellationToken);
@@ -474,18 +524,20 @@ public class ModeracaoService(
             ? $"{ator.Nome} {descricao}."
             : $"{ator.Nome} {descricao}. Motivo: {motivo}";
 
-        notificacoes.AddRange(idsAdmins
-            .Where(idAdmin => alvo is null || idAdmin != alvo.Id)
-            .Select(idAdmin => new CriarNotificacaoCommandDto
-            {
-                IdUsuarioDestino = idAdmin,
-                IdUsuarioOrigem = ator.Id,
-                Tipo = TipoNotificacao.AcaoModeracaoRegistrada,
-                Titulo = $"Moderação: {DescreverTipo(tipo)}",
-                Mensagem = mensagemAdmins,
-                LinkDestino = linkAdmins ?? LinkPainelModeracao,
-                IdReferencia = idPost ?? alvo?.Id
-            }));
+        notificacoes.AddRange(
+            idsAdmins
+                .Where(idAdmin => alvo is null || idAdmin != alvo.Id)
+                .Select(idAdmin => new CriarNotificacaoCommandDto
+                {
+                    IdUsuarioDestino = idAdmin,
+                    IdUsuarioOrigem = ator.Id,
+                    Tipo = TipoNotificacao.AcaoModeracaoRegistrada,
+                    Titulo = $"Moderação: {DescreverTipo(tipo)}",
+                    Mensagem = mensagemAdmins,
+                    LinkDestino = linkAdmins ?? LinkPainelModeracao,
+                    IdReferencia = idPost ?? alvo?.Id,
+                })
+        );
 
         await repository.RegistrarAsync(
             new AcaoModeracao
@@ -497,21 +549,30 @@ public class ModeracaoService(
                 IdComentario = idComentario,
                 Motivo = motivo,
                 Descricao = Resumir(descricao, 500, descricao),
-                DataCriacao = DateTime.UtcNow
+                DataCriacao = DateTime.UtcNow,
             },
             notificacoes,
-            cancellationToken);
+            cancellationToken
+        );
     }
 
-    private async Task<Usuario> ObterModeradorAtivoAsync(int idAtor, CancellationToken cancellationToken)
+    private async Task<Usuario> ObterModeradorAtivoAsync(
+        int idAtor,
+        CancellationToken cancellationToken
+    )
     {
         var ator = await repository.ObterUsuarioAsync(idAtor, cancellationToken)
-            ?? throw new ForbiddenException("Apenas moderadores ou administradores ativos podem fazer isso.");
+            ?? throw new ForbiddenException(
+                "Apenas moderadores ou administradores ativos podem fazer isso."
+            );
         RegrasModeracaoUtil.GarantirModeradorAtivo(ator);
         return ator;
     }
 
-    private async Task<Usuario> ObterAdminAtivoAsync(int idAdmin, CancellationToken cancellationToken)
+    private async Task<Usuario> ObterAdminAtivoAsync(
+        int idAdmin,
+        CancellationToken cancellationToken
+    )
     {
         var admin = await repository.ObterUsuarioAsync(idAdmin, cancellationToken)
             ?? throw new ForbiddenException("Apenas administradores ativos podem fazer isso.");
@@ -519,13 +580,19 @@ public class ModeracaoService(
         return admin;
     }
 
-    private async Task<Usuario> ObterAlvoAsync(int idUsuario, CancellationToken cancellationToken) =>
+    private async Task<Usuario> ObterAlvoAsync(
+        int idUsuario,
+        CancellationToken cancellationToken
+    ) =>
         await repository.ObterUsuarioAsync(idUsuario, cancellationToken)
-            ?? throw new NotFoundException("Jogador não encontrado.");
+        ?? throw new NotFoundException("Jogador não encontrado.");
 
-    private async Task<Usuario> ObterAutorAsync(int idUsuario, CancellationToken cancellationToken) =>
+    private async Task<Usuario> ObterAutorAsync(
+        int idUsuario,
+        CancellationToken cancellationToken
+    ) =>
         await repository.ObterUsuarioAsync(idUsuario, cancellationToken)
-            ?? throw new NotFoundException("O autor deste conteúdo não existe mais.");
+        ?? throw new NotFoundException("O autor deste conteúdo não existe mais.");
 
     private static SituacaoUsuarioModeracaoResponseDto MapearSituacao(Usuario ator, Usuario alvo)
     {
@@ -542,7 +609,7 @@ public class ModeracaoService(
             Suspenso = suspenso,
             PodeSuspender = podeModerar,
             PodeBanir = podeModerar && ehAdmin,
-            PodeRebaixar = podeModerar && ehAdmin && alvo.TipoPerfil == TipoPerfilUsuario.Moderador
+            PodeRebaixar = podeModerar && ehAdmin && alvo.TipoPerfil == TipoPerfilUsuario.Moderador,
         };
     }
 
@@ -551,12 +618,16 @@ public class ModeracaoService(
         var limpo = motivo?.Trim() ?? string.Empty;
         if (limpo.Length < TamanhoMinimoMotivo)
         {
-            throw new ValidationException($"Informe o motivo com pelo menos {TamanhoMinimoMotivo} caracteres.");
+            throw new ValidationException(
+                $"Informe o motivo com pelo menos {TamanhoMinimoMotivo} caracteres."
+            );
         }
 
         if (limpo.Length > TamanhoMaximoMotivo)
         {
-            throw new ValidationException($"O motivo deve ter no máximo {TamanhoMaximoMotivo} caracteres.");
+            throw new ValidationException(
+                $"O motivo deve ter no máximo {TamanhoMaximoMotivo} caracteres."
+            );
         }
 
         return limpo;
@@ -573,18 +644,19 @@ public class ModeracaoService(
         return horas == 1 ? "1 hora" : $"{horas} horas";
     }
 
-    private static string DescreverTipo(TipoAcaoModeracao tipo) => tipo switch
-    {
-        TipoAcaoModeracao.PostRemovido => "review removida",
-        TipoAcaoModeracao.ComentarioRemovido => "comentário removido",
-        TipoAcaoModeracao.SpoilerPostAlterado => "spoiler em review",
-        TipoAcaoModeracao.SpoilerComentarioAlterado => "spoiler em comentário",
-        TipoAcaoModeracao.UsuarioSuspenso => "penalidade aplicada",
-        TipoAcaoModeracao.SuspensaoRemovida => "penalidade encerrada",
-        TipoAcaoModeracao.UsuarioBanido => "jogador banido",
-        TipoAcaoModeracao.ModeradorRebaixado => "moderador removido",
-        _ => "ação registrada"
-    };
+    private static string DescreverTipo(TipoAcaoModeracao tipo) =>
+        tipo switch
+        {
+            TipoAcaoModeracao.PostRemovido => "review removida",
+            TipoAcaoModeracao.ComentarioRemovido => "comentário removido",
+            TipoAcaoModeracao.SpoilerPostAlterado => "spoiler em review",
+            TipoAcaoModeracao.SpoilerComentarioAlterado => "spoiler em comentário",
+            TipoAcaoModeracao.UsuarioSuspenso => "penalidade aplicada",
+            TipoAcaoModeracao.SuspensaoRemovida => "penalidade encerrada",
+            TipoAcaoModeracao.UsuarioBanido => "jogador banido",
+            TipoAcaoModeracao.ModeradorRebaixado => "moderador removido",
+            _ => "ação registrada",
+        };
 
     private static string FormatarDataHora(DateTime utc) => $"{utc:dd/MM/yyyy 'às' HH:mm} (UTC)";
 

@@ -9,10 +9,13 @@ namespace Persistence.Repository;
 
 public class EstanteRepository(ApplicationDbContext context) : IEstanteRepository
 {
-    public async Task<FavoritosRespostDto?> ObterFavoritosPorUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task<FavoritosRespostDto?> ObterFavoritosPorUsuarioAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Favoritos
-            .AsNoTracking()
+        return await context
+            .Favoritos.AsNoTracking()
             .Where(f => f.IdUsuario == idUsuario)
             .Select(f => new FavoritosRespostDto
             {
@@ -22,15 +25,18 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
                 JogoDestaquePerfilId = f.JogoDestaquePerfilId,
                 ExibirNoTopoPerfil = f.ExibirNoTopoPerfil,
                 ObservacaoDestaque = f.ObservacaoDestaque,
-                DataAtualizacao = f.DataAtualizacao
+                DataAtualizacao = f.DataAtualizacao,
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<PretendeJogarRespostDto?> ObterPretendeJogarPorUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task<PretendeJogarRespostDto?> ObterPretendeJogarPorUsuarioAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.PretendeJogar
-            .AsNoTracking()
+        return await context
+            .PretendeJogar.AsNoTracking()
             .Where(p => p.IdUsuario == idUsuario)
             .Select(p => new PretendeJogarRespostDto
             {
@@ -40,15 +46,20 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
                 NivelPrioridade = p.NivelPrioridade,
                 NotificarEmPromocao = p.NotificarEmPromocao,
                 MetaAnoConclusao = p.MetaAnoConclusao,
-                DataAtualizacao = p.DataAtualizacao
+                DataAtualizacao = p.DataAtualizacao,
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<FavoritosRespostDto> SalvarFavoritosAsync(SalvarFavoritosCommandDto command, CancellationToken cancellationToken = default)
+    public async Task<FavoritosRespostDto> SalvarFavoritosAsync(
+        SalvarFavoritosCommandDto command,
+        CancellationToken cancellationToken = default
+    )
     {
-        var existente = await context.Favoritos
-            .FirstOrDefaultAsync(f => f.IdUsuario == command.IdUsuario, cancellationToken);
+        var existente = await context.Favoritos.FirstOrDefaultAsync(
+            f => f.IdUsuario == command.IdUsuario,
+            cancellationToken
+        );
 
         if (existente is null)
         {
@@ -59,7 +70,7 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
                 JogoDestaquePerfilId = command.JogoDestaquePerfilId,
                 ExibirNoTopoPerfil = command.ExibirNoTopoPerfil,
                 ObservacaoDestaque = command.ObservacaoDestaque,
-                DataAtualizacao = DateTime.UtcNow
+                DataAtualizacao = DateTime.UtcNow,
             };
 
             await context.Favoritos.AddAsync(existente, cancellationToken);
@@ -83,14 +94,19 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
             JogoDestaquePerfilId = existente.JogoDestaquePerfilId,
             ExibirNoTopoPerfil = existente.ExibirNoTopoPerfil,
             ObservacaoDestaque = existente.ObservacaoDestaque,
-            DataAtualizacao = existente.DataAtualizacao
+            DataAtualizacao = existente.DataAtualizacao,
         };
     }
 
-    public async Task<PretendeJogarRespostDto> SalvarPretendeJogarAsync(SalvarPretendeJogarCommandDto command, CancellationToken cancellationToken = default)
+    public async Task<PretendeJogarRespostDto> SalvarPretendeJogarAsync(
+        SalvarPretendeJogarCommandDto command,
+        CancellationToken cancellationToken = default
+    )
     {
-        var existente = await context.PretendeJogar
-            .FirstOrDefaultAsync(p => p.IdUsuario == command.IdUsuario, cancellationToken);
+        var existente = await context.PretendeJogar.FirstOrDefaultAsync(
+            p => p.IdUsuario == command.IdUsuario,
+            cancellationToken
+        );
 
         if (existente is null)
         {
@@ -101,7 +117,7 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
                 NivelPrioridade = command.NivelPrioridade,
                 NotificarEmPromocao = command.NotificarEmPromocao,
                 MetaAnoConclusao = command.MetaAnoConclusao,
-                DataAtualizacao = DateTime.UtcNow
+                DataAtualizacao = DateTime.UtcNow,
             };
 
             await context.PretendeJogar.AddAsync(existente, cancellationToken);
@@ -125,7 +141,7 @@ public class EstanteRepository(ApplicationDbContext context) : IEstanteRepositor
             NivelPrioridade = existente.NivelPrioridade,
             NotificarEmPromocao = existente.NotificarEmPromocao,
             MetaAnoConclusao = existente.MetaAnoConclusao,
-            DataAtualizacao = existente.DataAtualizacao
+            DataAtualizacao = existente.DataAtualizacao,
         };
     }
 }

@@ -8,6 +8,9 @@ public record AtualizarFavoritosConfigRequestDto
 
     public bool ExibirNoTopoPerfil { get; init; } = true;
 
-    [StringLength(300, ErrorMessage = "A observação de destaque deve ter no máximo 300 caracteres.")]
+    [StringLength(
+        300,
+        ErrorMessage = "A observação de destaque deve ter no máximo 300 caracteres."
+    )]
     public string? ObservacaoDestaque { get; init; }
 }

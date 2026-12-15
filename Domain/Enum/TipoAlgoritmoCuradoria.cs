@@ -4,5 +4,5 @@ public enum TipoAlgoritmoCuradoria
 {
     Popularidade = 1,
     Tendencia = 2,
-    CustoBeneficio = 3
+    CustoBeneficio = 3,
 }

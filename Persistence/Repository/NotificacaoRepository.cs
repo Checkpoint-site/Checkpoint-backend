@@ -12,7 +12,8 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
 {
     public async Task<NotificacaoRespostDto> CriarAsync(
         CriarNotificacaoCommandDto command,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var entidade = new Notificacao
         {
@@ -21,10 +22,12 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
             Tipo = command.Tipo,
             Titulo = command.Titulo.Trim(),
             Mensagem = command.Mensagem.Trim(),
-            LinkDestino = string.IsNullOrWhiteSpace(command.LinkDestino) ? null : command.LinkDestino.Trim(),
+            LinkDestino = string.IsNullOrWhiteSpace(command.LinkDestino)
+                ? null
+                : command.LinkDestino.Trim(),
             IdReferencia = command.IdReferencia,
             Lida = false,
-            DataCriacao = DateTime.UtcNow
+            DataCriacao = DateTime.UtcNow,
         };
 
         await context.Notificacoes.AddAsync(entidade, cancellationToken);
@@ -33,9 +36,12 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
         Usuario? origem = null;
         if (entidade.IdUsuarioOrigem.HasValue)
         {
-            origem = await context.Usuarios
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Id == entidade.IdUsuarioOrigem.Value, cancellationToken);
+            origem = await context
+                .Usuarios.AsNoTracking()
+                .FirstOrDefaultAsync(
+                    u => u.Id == entidade.IdUsuarioOrigem.Value,
+                    cancellationToken
+                );
         }
 
         return Mapear(entidade, origem);
@@ -43,7 +49,8 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
 
     public async Task CriarEmLoteAsync(
         IEnumerable<CriarNotificacaoCommandDto> commands,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var agora = DateTime.UtcNow;
         var entidades = commands
@@ -54,10 +61,12 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
                 Tipo = command.Tipo,
                 Titulo = command.Titulo.Trim(),
                 Mensagem = command.Mensagem.Trim(),
-                LinkDestino = string.IsNullOrWhiteSpace(command.LinkDestino) ? null : command.LinkDestino.Trim(),
+                LinkDestino = string.IsNullOrWhiteSpace(command.LinkDestino)
+                    ? null
+                    : command.LinkDestino.Trim(),
                 IdReferencia = command.IdReferencia,
                 Lida = false,
-                DataCriacao = agora
+                DataCriacao = agora,
             })
             .ToList();
 
@@ -74,10 +83,11 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
         int idUsuario,
         bool apenasNaoLidas = false,
         int limite = 30,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var query = context.Notificacoes
-            .AsNoTracking()
+        var query = context
+            .Notificacoes.AsNoTracking()
             .Include(n => n.UsuarioOrigem)
             .Where(n => n.IdUsuarioDestino == idUsuario);
 
@@ -97,23 +107,26 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
 
     public async Task<int> ContarNaoLidasAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Notificacoes
-            .AsNoTracking()
+        return await context
+            .Notificacoes.AsNoTracking()
             .CountAsync(n => n.IdUsuarioDestino == idUsuario && !n.Lida, cancellationToken);
     }
 
     public async Task<NotificacaoRespostDto?> MarcarComoLidaAsync(
         int idNotificacao,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var notificacao = await context.Notificacoes
-            .Include(n => n.UsuarioOrigem)
+        var notificacao = await context
+            .Notificacoes.Include(n => n.UsuarioOrigem)
             .FirstOrDefaultAsync(
                 n => n.IdNotificacao == idNotificacao && n.IdUsuarioDestino == idUsuario,
-                cancellationToken);
+                cancellationToken
+            );
 
         if (notificacao is null)
         {
@@ -132,10 +145,11 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
 
     public async Task<int> MarcarTodasComoLidasAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var naoLidas = await context.Notificacoes
-            .Where(n => n.IdUsuarioDestino == idUsuario && !n.Lida)
+        var naoLidas = await context
+            .Notificacoes.Where(n => n.IdUsuarioDestino == idUsuario && !n.Lida)
             .ToListAsync(cancellationToken);
 
         if (naoLidas.Count == 0)
@@ -157,12 +171,13 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
     public async Task<bool> ExcluirAsync(
         int idNotificacao,
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var notificacao = await context.Notificacoes
-            .FirstOrDefaultAsync(
-                n => n.IdNotificacao == idNotificacao && n.IdUsuarioDestino == idUsuario,
-                cancellationToken);
+        var notificacao = await context.Notificacoes.FirstOrDefaultAsync(
+            n => n.IdNotificacao == idNotificacao && n.IdUsuarioDestino == idUsuario,
+            cancellationToken
+        );
 
         if (notificacao is null)
         {
@@ -176,46 +191,53 @@ public class NotificacaoRepository(ApplicationDbContext context) : INotificacaoR
 
     public async Task<IReadOnlyList<int>> ListarIdsModeradoresEAdminsAtivosAsync(
         int? excluirUsuarioId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var agora = DateTime.UtcNow;
 
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u =>
-                !u.ContaDeletada &&
-                (u.SuspensoAte == null || u.SuspensoAte <= agora) &&
-                (u.TipoPerfil == TipoPerfilUsuario.Moderador || u.TipoPerfil == TipoPerfilUsuario.Admin) &&
-                (!excluirUsuarioId.HasValue || u.Id != excluirUsuarioId.Value))
+                !u.ContaDeletada
+                && (u.SuspensoAte == null || u.SuspensoAte <= agora)
+                && (
+                    u.TipoPerfil == TipoPerfilUsuario.Moderador
+                    || u.TipoPerfil == TipoPerfilUsuario.Admin
+                )
+                && (!excluirUsuarioId.HasValue || u.Id != excluirUsuarioId.Value)
+            )
             .Select(u => u.Id)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<string?> ObterNomeUsuarioAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => u.Id == idUsuario)
             .Select(u => u.Nome)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private static NotificacaoRespostDto Mapear(Notificacao entidade, Usuario? origem) => new()
-    {
-        IdNotificacao = entidade.IdNotificacao,
-        IdUsuarioDestino = entidade.IdUsuarioDestino,
-        IdUsuarioOrigem = entidade.IdUsuarioOrigem,
-        NomeUsuarioOrigem = origem?.Nome,
-        FotoPerfilUsuarioOrigem = origem?.FotoPerfil,
-        Tipo = entidade.Tipo,
-        Titulo = entidade.Titulo,
-        Mensagem = entidade.Mensagem,
-        LinkDestino = entidade.LinkDestino,
-        IdReferencia = entidade.IdReferencia,
-        Lida = entidade.Lida,
-        DataCriacao = entidade.DataCriacao,
-        DataLeitura = entidade.DataLeitura
-    };
+    private static NotificacaoRespostDto Mapear(Notificacao entidade, Usuario? origem) =>
+        new()
+        {
+            IdNotificacao = entidade.IdNotificacao,
+            IdUsuarioDestino = entidade.IdUsuarioDestino,
+            IdUsuarioOrigem = entidade.IdUsuarioOrigem,
+            NomeUsuarioOrigem = origem?.Nome,
+            FotoPerfilUsuarioOrigem = origem?.FotoPerfil,
+            Tipo = entidade.Tipo,
+            Titulo = entidade.Titulo,
+            Mensagem = entidade.Mensagem,
+            LinkDestino = entidade.LinkDestino,
+            IdReferencia = entidade.IdReferencia,
+            Lida = entidade.Lida,
+            DataCriacao = entidade.DataCriacao,
+            DataLeitura = entidade.DataLeitura,
+        };
 }

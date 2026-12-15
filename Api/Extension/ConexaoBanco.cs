@@ -5,14 +5,17 @@ namespace Api.Extension;
 
 public static class ConexaoBanco
 {
-    public static IServiceCollection AddConexaoBanco(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddConexaoBanco(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlServer(connectionString));
+            options.UseSqlServer(connectionString)
+        );
 
         return services;
     }
 }
-

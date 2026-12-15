@@ -6,5 +6,5 @@ public enum TipoEventoEngajamento
     RegistroDiario = 2,
     Zerado = 3,
     Abandonado = 4,
-    CurtidaReview = 5
+    CurtidaReview = 5,
 }

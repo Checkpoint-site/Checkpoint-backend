@@ -9,5 +9,5 @@ public enum StatusSolicitacaoModerador
     Cancelada = 5,
 
     /// <summary>Foi aprovada, mas um administrador tirou o jogador da moderação depois.</summary>
-    Revogada = 6
+    Revogada = 6,
 }

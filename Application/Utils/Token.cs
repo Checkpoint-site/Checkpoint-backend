@@ -17,7 +17,8 @@ public static class Token
         string role = "Regular",
         string? chaveSecreta = null,
         int expiracaoHoras = 24,
-        string? nome = null)
+        string? nome = null
+    )
     {
         string segredo = ObterChaveSecreta(chaveSecreta);
 
@@ -30,7 +31,7 @@ public static class Token
             ["email"] = email,
             ["role"] = role,
             ["iat"] = agoraUnix,
-            ["exp"] = expiracaoUnix
+            ["exp"] = expiracaoUnix,
         };
 
         if (!string.IsNullOrWhiteSpace(nome))
@@ -54,7 +55,8 @@ public static class Token
         string token,
         string? chaveSecreta = null,
         string? issuer = null,
-        string? audience = null)
+        string? audience = null
+    )
     {
         if (string.IsNullOrWhiteSpace(token))
             return false;
@@ -98,8 +100,10 @@ public static class Token
 
             if (!string.IsNullOrWhiteSpace(issuer))
             {
-                if (!doc.RootElement.TryGetProperty("iss", out JsonElement issElement) ||
-                    issElement.GetString() != issuer)
+                if (
+                    !doc.RootElement.TryGetProperty("iss", out JsonElement issElement)
+                    || issElement.GetString() != issuer
+                )
                 {
                     return false;
                 }
@@ -107,8 +111,10 @@ public static class Token
 
             if (!string.IsNullOrWhiteSpace(audience))
             {
-                if (!doc.RootElement.TryGetProperty("aud", out JsonElement audElement) ||
-                    audElement.GetString() != audience)
+                if (
+                    !doc.RootElement.TryGetProperty("aud", out JsonElement audElement)
+                    || audElement.GetString() != audience
+                )
                 {
                     return false;
                 }
@@ -121,7 +127,6 @@ public static class Token
             return false;
         }
     }
-
 
     private static string ObterChaveSecreta(string? chaveSecreta)
     {
@@ -148,17 +153,12 @@ public static class Token
 
     private static string CodificarBase64Url(byte[] bytes)
     {
-        return Convert.ToBase64String(bytes)
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
     private static byte[] DecodificarBase64Url(string entrada)
     {
-        string base64 = entrada
-            .Replace('-', '+')
-            .Replace('_', '/');
+        string base64 = entrada.Replace('-', '+').Replace('_', '/');
 
         switch (base64.Length % 4)
         {

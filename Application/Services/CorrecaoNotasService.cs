@@ -14,8 +14,9 @@ public class CorrecaoNotasService(
     IEngajamentoLoggerRepository loggerRepository
 ) : ICorrecaoNotasService
 {
-    public Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(CancellationToken cancellationToken = default) =>
-        diarioRepository.ListarNotasOrfasAsync(cancellationToken);
+    public Task<IReadOnlyList<NotaOrfaRespostDto>> ListarNotasOrfasAsync(
+        CancellationToken cancellationToken = default
+    ) => diarioRepository.ListarNotasOrfasAsync(cancellationToken);
 
     public async Task<int> CorrigirAsync(CancellationToken cancellationToken = default)
     {
@@ -31,7 +32,8 @@ public class CorrecaoNotasService(
                 nota.IdUsuario,
                 jogo?.Generos ?? [],
                 deltaPostsGenero: 0,
-                cancellationToken);
+                cancellationToken
+            );
         }
 
         return orfas.Count;

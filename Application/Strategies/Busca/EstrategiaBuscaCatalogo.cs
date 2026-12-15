@@ -61,7 +61,8 @@ public abstract class EstrategiaBuscaCatalogo
         }
 
         var termos = buscaNormalizada.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return termos.Length > 1 && termos.All(t => textoNormalizado.Contains(t, StringComparison.Ordinal));
+        return termos.Length > 1
+            && termos.All(t => textoNormalizado.Contains(t, StringComparison.Ordinal));
     }
 
     public virtual void ValidarBusca(string jogoBuscado)
@@ -82,7 +83,10 @@ public abstract class EstrategiaBuscaCatalogo
 
     public abstract double CalcularAfinidade(JogoCatalogoRespostDto jogo, string jogoBuscado);
 
-    public IReadOnlyList<(JogoCatalogoRespostDto Jogo, double Afinidade)> FiltrarCandidatos(IEnumerable<JogoCatalogoRespostDto> candidatos, string jogoBuscado)
+    public IReadOnlyList<(JogoCatalogoRespostDto Jogo, double Afinidade)> FiltrarCandidatos(
+        IEnumerable<JogoCatalogoRespostDto> candidatos,
+        string jogoBuscado
+    )
     {
         ValidarBusca(jogoBuscado);
 

@@ -12,27 +12,30 @@ public class EngajamentoLoggerConfiguration : IEntityTypeConfiguration<Engajamen
 
         builder.HasKey(l => l.IdLogger);
 
-        builder.Property(l => l.QuantidadeCurtida)
+        builder
+            .Property(l => l.QuantidadeCurtida)
             .HasConversion<long>()
             .IsRequired()
             .HasDefaultValue(0L);
 
-        builder.Property(l => l.PresencaPost)
+        builder
+            .Property(l => l.PresencaPost)
             .HasConversion<long>()
             .IsRequired()
             .HasDefaultValue(0L);
 
-        builder.Property(l => l.PresencaComentario)
+        builder
+            .Property(l => l.PresencaComentario)
             .HasConversion<long>()
             .IsRequired()
             .HasDefaultValue(0L);
 
-        builder.Property(l => l.PresencaFavoritos)
+        builder
+            .Property(l => l.PresencaFavoritos)
             .HasConversion<long>()
             .IsRequired()
             .HasDefaultValue(0L);
 
-        builder.Property(l => l.UltimaAtualizacao)
-            .IsRequired();
+        builder.Property(l => l.UltimaAtualizacao).IsRequired();
     }
 }

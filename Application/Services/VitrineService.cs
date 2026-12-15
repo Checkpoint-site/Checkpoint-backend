@@ -32,26 +32,81 @@ public class VitrineService(
     private const int CandidatosReviewsFeed = 40;
     private const double MeiaVidaFeedHoras = 48.0;
 
-    private static readonly IReadOnlyDictionary<Generos, (string Slug, string Nome, string TituloSecao, string SubtituloSecao)> MetadadosGenero =
-        new Dictionary<Generos, (string, string, string, string)>
-        {
-            [Generos.Rpg] = ("rpg", "RPG", "RPGs Inesquecíveis", "Mundos densos e escolhas que ficam na memória"),
-            [Generos.Acao] = ("acao", "Ação", "Ação & Adrenalina", "Combates intensos e ritmo eletrizante"),
-            [Generos.Aventura] = ("aventura", "Aventura", "Grandes Jornadas", "Exploração e histórias marcantes"),
-            [Generos.Indie] = ("indie", "Indie", "Indies que Marcaram", "Joias criativas feitas com alma"),
-            [Generos.Estrategia] = ("estrategia", "Estratégia", "Mentes Táticas", "Planejamento e decisões cirúrgicas"),
-            [Generos.Simulacao] = ("simulacao", "Simulação", "Mundos Vivos & Simulação", "Construa, gerencie e experimente no seu ritmo"),
-            [Generos.Corrida] = ("corrida", "Corrida", "Alta Velocidade", "Disputas acirradas em cada curva"),
-            [Generos.Esportes] = ("esportes", "Esportes", "Arena Competitiva", "Habilidade e espírito esportivo"),
-            [Generos.Casual] = ("casual", "Casual", "Para Relaxar na Fogueira", "Partidas leves e divertidas"),
-            [Generos.MassivoMultiplayer] = ("coop", "MMO & Co-op", "Jornadas Compartilhadas", "Aventuras online ao lado da comunidade")
-        };
+    private static readonly IReadOnlyDictionary<
+        Generos,
+        (string Slug, string Nome, string TituloSecao, string SubtituloSecao)
+    > MetadadosGenero = new Dictionary<Generos, (string, string, string, string)>
+    {
+        [Generos.Rpg] = (
+            "rpg",
+            "RPG",
+            "RPGs Inesquecíveis",
+            "Mundos densos e escolhas que ficam na memória"
+        ),
+        [Generos.Acao] = (
+            "acao",
+            "Ação",
+            "Ação & Adrenalina",
+            "Combates intensos e ritmo eletrizante"
+        ),
+        [Generos.Aventura] = (
+            "aventura",
+            "Aventura",
+            "Grandes Jornadas",
+            "Exploração e histórias marcantes"
+        ),
+        [Generos.Indie] = (
+            "indie",
+            "Indie",
+            "Indies que Marcaram",
+            "Joias criativas feitas com alma"
+        ),
+        [Generos.Estrategia] = (
+            "estrategia",
+            "Estratégia",
+            "Mentes Táticas",
+            "Planejamento e decisões cirúrgicas"
+        ),
+        [Generos.Simulacao] = (
+            "simulacao",
+            "Simulação",
+            "Mundos Vivos & Simulação",
+            "Construa, gerencie e experimente no seu ritmo"
+        ),
+        [Generos.Corrida] = (
+            "corrida",
+            "Corrida",
+            "Alta Velocidade",
+            "Disputas acirradas em cada curva"
+        ),
+        [Generos.Esportes] = (
+            "esportes",
+            "Esportes",
+            "Arena Competitiva",
+            "Habilidade e espírito esportivo"
+        ),
+        [Generos.Casual] = (
+            "casual",
+            "Casual",
+            "Para Relaxar na Fogueira",
+            "Partidas leves e divertidas"
+        ),
+        [Generos.MassivoMultiplayer] = (
+            "coop",
+            "MMO & Co-op",
+            "Jornadas Compartilhadas",
+            "Aventuras online ao lado da comunidade"
+        ),
+    };
 
     public async Task<VitrineHomeResponseDto> ObterVitrineHomeAsync(
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var jogosLocais = (await catalogoRepository.ListarCatalogoLocalAsync(60, cancellationToken)).ToList();
+        var jogosLocais = (
+            await catalogoRepository.ListarCatalogoLocalAsync(60, cancellationToken)
+        ).ToList();
 
         var reviewsRecentes = await ObterFeedReviewsAsync(idUsuarioAtual, cancellationToken);
 
@@ -60,7 +115,10 @@ public class VitrineService(
             return new VitrineHomeResponseDto
             {
                 Destaques = [],
-                GenerosDisponiveis = [new GeneroVitrineResponseDto { Slug = "todos", Nome = "Todos" }],
+                GenerosDisponiveis =
+                [
+                    new GeneroVitrineResponseDto { Slug = "todos", Nome = "Todos" },
+                ],
                 Secoes =
                 [
                     new SecaoVitrineResponseDto
@@ -69,14 +127,17 @@ public class VitrineService(
                         Titulo = "Na Fogueira Agora",
                         Subtitulo = "O que a galera acabou de zerar e avaliar",
                         Tipo = "REVIEWS",
-                        Reviews = reviewsRecentes
-                    }
-                ]
+                        Reviews = reviewsRecentes,
+                    },
+                ],
             };
         }
 
         var idsJogos = jogosLocais.Select(j => j.IdJogo).Distinct().ToList();
-        var jogoLoggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(idsJogos, cancellationToken);
+        var jogoLoggers = await loggerRepository.ObterJogoLoggersPorJogosAsync(
+            idsJogos,
+            cancellationToken
+        );
         var generoLoggers = await loggerRepository.ObterGeneroLoggersAsync(cancellationToken);
 
         var ofertas = new Dictionary<int, OfertaJogoSteamDto>();
@@ -84,7 +145,8 @@ public class VitrineService(
         {
             var oferta = await cacheService.ObterAsync<OfertaJogoSteamDto>(
                 CatalogoService.ObterChaveOferta(jogo.SteamAppId),
-                cancellationToken);
+                cancellationToken
+            );
             if (oferta is not null)
             {
                 ofertas[jogo.SteamAppId] = oferta;
@@ -99,7 +161,7 @@ public class VitrineService(
             GeneroLoggers = generoLoggers.ToDictionary(g => g.Genero),
             OfertasPorSteamAppId = ofertas,
             CalorRecentePorJogo = sinaisRecentes.PorJogo,
-            CalorRecentePorGenero = sinaisRecentes.ObterPorGenero()
+            CalorRecentePorGenero = sinaisRecentes.ObterPorGenero(),
         };
 
         var algoritmoPopularidade = algoritmoCuradoriaFactory.Criar("popularidade");
@@ -109,8 +171,16 @@ public class VitrineService(
             .Select(r =>
             {
                 jogoLoggers.TryGetValue(r.Jogo.IdJogo, out var logger);
-                var total = logger is { TotalAvaliacoes: > 0 } ? (int)logger.TotalAvaliacoes : r.Jogo.TotalAvaliacoes;
-                return CatalogoMapper.ToResumoResponse(r.Jogo, r.PontuacaoCuradoria, r.MediaFogueiras, r.Oferta, total);
+                var total = logger is { TotalAvaliacoes: > 0 }
+                    ? (int)logger.TotalAvaliacoes
+                    : r.Jogo.TotalAvaliacoes;
+                return CatalogoMapper.ToResumoResponse(
+                    r.Jogo,
+                    r.PontuacaoCuradoria,
+                    r.MediaFogueiras,
+                    r.Oferta,
+                    total
+                );
             })
             .ToList();
 
@@ -120,7 +190,8 @@ public class VitrineService(
                 ordenadosPrincipais.Select(j => j.SteamAppId).ToHashSet(),
                 algoritmoPopularidade,
                 contexto.GeneroLoggers,
-                cancellationToken);
+                cancellationToken
+            );
 
             ordenadosPrincipais.AddRange(complemento);
         }
@@ -149,18 +220,22 @@ public class VitrineService(
             secoesExtras: secoesExtras,
             subtituloReviews: idUsuarioAtual.HasValue
                 ? "Quem você segue e jogadores com gosto parecido aparecem primeiro"
-                : null);
+                : null
+        );
     }
 
     public async Task<VitrineHomeResponseDto> ObterVitrineFallbackAsync(
         int limite = 24,
         string? algoritmo = null,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (limite <= 0 || limite > 60)
         {
-            throw new ValidationException("O limite da vitrine de fallback deve estar entre 1 e 60 jogos.");
+            throw new ValidationException(
+                "O limite da vitrine de fallback deve estar entre 1 e 60 jogos."
+            );
         }
 
         var algoritmoEscolhido = algoritmoCuradoriaFactory.Criar(algoritmo);
@@ -171,7 +246,8 @@ public class VitrineService(
             catalogoRepository,
             steamStoreService,
             cacheService,
-            cancellationToken);
+            cancellationToken
+        );
 
         var ofertas = new Dictionary<int, OfertaJogoSteamDto>();
         var candidatos = new List<(JogoCatalogoRespostDto Jogo, double PesoRelevancia)>();
@@ -187,7 +263,10 @@ public class VitrineService(
 
         if (candidatos.Count == 0)
         {
-            var locaisResilientes = await catalogoRepository.ListarCatalogoLocalAsync(limite, cancellationToken);
+            var locaisResilientes = await catalogoRepository.ListarCatalogoLocalAsync(
+                limite,
+                cancellationToken
+            );
             candidatos.AddRange(locaisResilientes.Select(j => (j, 1.0)));
         }
 
@@ -197,15 +276,19 @@ public class VitrineService(
             .Distinct()
             .ToList();
 
-        var jogoLoggers = idsLocaisPresentes.Count > 0
-            ? await loggerRepository.ObterJogoLoggersPorJogosAsync(idsLocaisPresentes, cancellationToken)
-            : new Dictionary<int, Domain.Dtos.Loggers.Respost.JogoLoggerRespostDto>();
+        var jogoLoggers =
+            idsLocaisPresentes.Count > 0
+                ? await loggerRepository.ObterJogoLoggersPorJogosAsync(
+                    idsLocaisPresentes,
+                    cancellationToken
+                )
+                : new Dictionary<int, Domain.Dtos.Loggers.Respost.JogoLoggerRespostDto>();
 
         var contexto = new ContextoCuradoria
         {
             JogoLoggersPorJogo = jogoLoggers,
             GeneroLoggers = mapaGeneros,
-            OfertasPorSteamAppId = ofertas
+            OfertasPorSteamAppId = ofertas,
         };
 
         var jogosOrdenados = ProvedorFallbackSteam
@@ -221,24 +304,28 @@ public class VitrineService(
             contexto,
             tituloTop10: "Descobertas em Alta",
             subtituloTop10: "Jogos relevantes selecionados dinamicamente na Steam enquanto o catálogo da Fogueira cresce",
-            embaralharDesempateGeneros: true);
+            embaralharDesempateGeneros: true
+        );
     }
 
     private async Task<IReadOnlyList<JogoResumoResponseDto>> ObterComplementoFallbackMemoriaAsync(
         HashSet<int> steamIdsJaIncluidos,
         AlgoritmoCuradoriaCatalogo algoritmo,
-        IReadOnlyDictionary<Generos, Domain.Dtos.Loggers.Respost.GeneroLoggerRespostDto> generoLoggers,
-        CancellationToken cancellationToken)
+        IReadOnlyDictionary<
+            Generos,
+            Domain.Dtos.Loggers.Respost.GeneroLoggerRespostDto
+        > generoLoggers,
+        CancellationToken cancellationToken
+    )
     {
         var pool = await ProvedorFallbackSteam.ObterPoolAsync(
             catalogoRepository,
             steamStoreService,
             cacheService,
-            cancellationToken);
+            cancellationToken
+        );
 
-        var ineditos = pool
-            .Where(p => !steamIdsJaIncluidos.Contains(p.Jogo.SteamAppId))
-            .ToList();
+        var ineditos = pool.Where(p => !steamIdsJaIncluidos.Contains(p.Jogo.SteamAppId)).ToList();
 
         if (ineditos.Count == 0)
         {
@@ -252,13 +339,14 @@ public class VitrineService(
         var contextoFallback = new ContextoCuradoria
         {
             GeneroLoggers = generoLoggers,
-            OfertasPorSteamAppId = ofertas
+            OfertasPorSteamAppId = ofertas,
         };
 
         return ProvedorFallbackSteam.OrdenarComRelevanciaEAleatoriedade(
             ineditos.Select(i => (i.Jogo, i.PesoRelevanciaFonte)),
             algoritmo,
-            contextoFallback);
+            contextoFallback
+        );
     }
 
     private static VitrineHomeResponseDto MontarVitrineCompleta(
@@ -269,30 +357,37 @@ public class VitrineService(
         string subtituloTop10,
         bool embaralharDesempateGeneros,
         IReadOnlyList<SecaoVitrineResponseDto>? secoesExtras = null,
-        string? subtituloReviews = null)
+        string? subtituloReviews = null
+    )
     {
         var destaquesComSinopse = jogosOrdenados
-            .Where(j => !string.IsNullOrWhiteSpace(j.Descricao) && !string.Equals(j.Descricao, j.Nome, StringComparison.OrdinalIgnoreCase))
+            .Where(j =>
+                !string.IsNullOrWhiteSpace(j.Descricao)
+                && !string.Equals(j.Descricao, j.Nome, StringComparison.OrdinalIgnoreCase)
+            )
             .Take(5)
             .ToList();
 
-        var destaques = destaquesComSinopse.Count >= 3
-            ? destaquesComSinopse
-            : jogosOrdenados.Take(Math.Min(5, jogosOrdenados.Count)).ToList();
+        var destaques =
+            destaquesComSinopse.Count >= 3
+                ? destaquesComSinopse
+                : jogosOrdenados.Take(Math.Min(5, jogosOrdenados.Count)).ToList();
 
         var top10 = jogosOrdenados.Take(10).ToList();
         var secoes = new List<SecaoVitrineResponseDto>();
 
         if (top10.Count > 0)
         {
-            secoes.Add(new SecaoVitrineResponseDto
-            {
-                Id = "top-10-fogueira",
-                Titulo = tituloTop10,
-                Subtitulo = subtituloTop10,
-                Tipo = "TOP_10",
-                Jogos = top10
-            });
+            secoes.Add(
+                new SecaoVitrineResponseDto
+                {
+                    Id = "top-10-fogueira",
+                    Titulo = tituloTop10,
+                    Subtitulo = subtituloTop10,
+                    Tipo = "TOP_10",
+                    Jogos = top10,
+                }
+            );
         }
 
         if (secoesExtras is not null)
@@ -300,21 +395,23 @@ public class VitrineService(
             secoes.AddRange(secoesExtras);
         }
 
-        secoes.Add(new SecaoVitrineResponseDto
-        {
-            Id = "reviews-comunidade",
-            Titulo = "Na Fogueira Agora",
-            Subtitulo = subtituloReviews ?? "O que a galera acabou de zerar e avaliar",
-            Tipo = "REVIEWS",
-            Reviews = reviewsRecentes
-        });
+        secoes.Add(
+            new SecaoVitrineResponseDto
+            {
+                Id = "reviews-comunidade",
+                Titulo = "Na Fogueira Agora",
+                Subtitulo = subtituloReviews ?? "O que a galera acabou de zerar e avaliar",
+                Tipo = "REVIEWS",
+                Reviews = reviewsRecentes,
+            }
+        );
 
         // Diversidade: carrosséis de gênero priorizam jogos que ainda não apareceram no Top 10
         // nem em outro carrossel, e só repetem jogos para completar a fileira.
         var jaExibidos = top10.Select(j => j.SteamAppId).ToHashSet();
 
-        var generosOrdenados = MetadadosGenero.Keys
-            .Select(g =>
+        var generosOrdenados = MetadadosGenero
+            .Keys.Select(g =>
             {
                 contexto.GeneroLoggers.TryGetValue(g, out var gl);
                 var desempate = embaralharDesempateGeneros ? Random.Shared.NextDouble() : 0.0;
@@ -322,7 +419,7 @@ public class VitrineService(
                 {
                     Genero = g,
                     Forca = ContextoCuradoria.CalcularForcaGeneroLogger(gl),
-                    Desempate = desempate
+                    Desempate = desempate,
                 };
             })
             .OrderByDescending(x => x.Forca)
@@ -333,7 +430,7 @@ public class VitrineService(
 
         var generosDisponiveis = new List<GeneroVitrineResponseDto>
         {
-            new() { Slug = "todos", Nome = "Todos" }
+            new() { Slug = "todos", Nome = "Todos" },
         };
 
         foreach (var genero in generosOrdenados)
@@ -351,24 +448,24 @@ public class VitrineService(
 
             if (jogosDoGenero.Count > 0)
             {
-                generosDisponiveis.Add(new GeneroVitrineResponseDto
-                {
-                    Slug = meta.Slug,
-                    Nome = meta.Nome
-                });
+                generosDisponiveis.Add(
+                    new GeneroVitrineResponseDto { Slug = meta.Slug, Nome = meta.Nome }
+                );
 
                 if (secoes.Count(s => s.Tipo == "JOGOS" && s.FiltroGenero is not null) < 4)
                 {
                     jaExibidos.UnionWith(jogosDoGenero.Select(j => j.SteamAppId));
-                    secoes.Add(new SecaoVitrineResponseDto
-                    {
-                        Id = $"genero-{meta.Slug}",
-                        Titulo = meta.TituloSecao,
-                        Subtitulo = meta.SubtituloSecao,
-                        Tipo = "JOGOS",
-                        FiltroGenero = meta.Slug,
-                        Jogos = jogosDoGenero
-                    });
+                    secoes.Add(
+                        new SecaoVitrineResponseDto
+                        {
+                            Id = $"genero-{meta.Slug}",
+                            Titulo = meta.TituloSecao,
+                            Subtitulo = meta.SubtituloSecao,
+                            Tipo = "JOGOS",
+                            FiltroGenero = meta.Slug,
+                            Jogos = jogosDoGenero,
+                        }
+                    );
                 }
             }
         }
@@ -377,11 +474,13 @@ public class VitrineService(
         {
             Destaques = destaques,
             GenerosDisponiveis = generosDisponiveis,
-            Secoes = secoes
+            Secoes = secoes,
         };
     }
 
-    private async Task<CalorEngajamentoUtil.SinaisRecentes> CarregarSinaisRecentesAsync(CancellationToken cancellationToken)
+    private async Task<CalorEngajamentoUtil.SinaisRecentes> CarregarSinaisRecentesAsync(
+        CancellationToken cancellationToken
+    )
     {
         if (recomendacaoRepository is null)
         {
@@ -390,7 +489,12 @@ public class VitrineService(
 
         try
         {
-            return await CalorEngajamentoUtil.CarregarAsync(recomendacaoRepository, catalogoRepository, cacheService, cancellationToken);
+            return await CalorEngajamentoUtil.CarregarAsync(
+                recomendacaoRepository,
+                catalogoRepository,
+                cacheService,
+                cancellationToken
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -398,7 +502,10 @@ public class VitrineService(
         }
     }
 
-    private async Task<SecaoVitrineResponseDto?> MontarSecaoParaVoceAsync(int? idUsuarioAtual, CancellationToken cancellationToken)
+    private async Task<SecaoVitrineResponseDto?> MontarSecaoParaVoceAsync(
+        int? idUsuarioAtual,
+        CancellationToken cancellationToken
+    )
     {
         if (idUsuarioAtual is null || recomendacaoService is null)
         {
@@ -407,7 +514,11 @@ public class VitrineService(
 
         try
         {
-            var recomendacoes = await recomendacaoService.ObterParaVoceAsync(idUsuarioAtual.Value, 16, cancellationToken);
+            var recomendacoes = await recomendacaoService.ObterParaVoceAsync(
+                idUsuarioAtual.Value,
+                16,
+                cancellationToken
+            );
             if (recomendacoes.Itens.Count < MinimoJogosSecaoParaVoce)
             {
                 return null;
@@ -417,11 +528,12 @@ public class VitrineService(
             {
                 Id = "para-voce",
                 Titulo = "Para Você",
-                Subtitulo = recomendacoes.Origem == "conteudo"
-                    ? "Escolhidos a partir dos gêneros que você mais curte"
-                    : "Jogadores com gosto parecido com o seu curtiram estes",
+                Subtitulo =
+                    recomendacoes.Origem == "conteudo"
+                        ? "Escolhidos a partir dos gêneros que você mais curte"
+                        : "Jogadores com gosto parecido com o seu curtiram estes",
                 Tipo = "JOGOS",
-                Jogos = recomendacoes.Itens
+                Jogos = recomendacoes.Itens,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not ValidationException)
@@ -433,7 +545,8 @@ public class VitrineService(
     private SecaoVitrineResponseDto? MontarSecaoEmAlta(
         IReadOnlyList<JogoCatalogoRespostDto> jogosLocais,
         ContextoCuradoria contexto,
-        IReadOnlyDictionary<int, Domain.Dtos.Loggers.Respost.JogoLoggerRespostDto> jogoLoggers)
+        IReadOnlyDictionary<int, Domain.Dtos.Loggers.Respost.JogoLoggerRespostDto> jogoLoggers
+    )
     {
         var aquecidos = jogosLocais.Where(j => contexto.ObterCalorJogo(j.IdJogo) > 0).ToList();
         if (aquecidos.Count < MinimoJogosSecaoEmAlta)
@@ -448,8 +561,16 @@ public class VitrineService(
             .Select(r =>
             {
                 jogoLoggers.TryGetValue(r.Jogo.IdJogo, out var logger);
-                var total = logger is { TotalAvaliacoes: > 0 } ? (int)logger.TotalAvaliacoes : r.Jogo.TotalAvaliacoes;
-                return CatalogoMapper.ToResumoResponse(r.Jogo, r.PontuacaoCuradoria, r.MediaFogueiras, r.Oferta, total);
+                var total = logger is { TotalAvaliacoes: > 0 }
+                    ? (int)logger.TotalAvaliacoes
+                    : r.Jogo.TotalAvaliacoes;
+                return CatalogoMapper.ToResumoResponse(
+                    r.Jogo,
+                    r.PontuacaoCuradoria,
+                    r.MediaFogueiras,
+                    r.Oferta,
+                    total
+                );
             })
             .ToList();
 
@@ -459,7 +580,7 @@ public class VitrineService(
             Titulo = "Esquentando Esta Semana",
             Subtitulo = "Jogos com mais reviews, zeradas e curtidas nos últimos dias",
             Tipo = "JOGOS",
-            Jogos = itens
+            Jogos = itens,
         };
     }
 
@@ -467,18 +588,28 @@ public class VitrineService(
     /// Feed "Na Fogueira Agora": parte das reviews mais recentes e, para quem está logado, reordena por
     /// recência (meia-vida de 48h) × afinidade social (quem você segue e quem tem gosto parecido) × curtidas.
     /// </summary>
-    private async Task<IReadOnlyList<Application.Dtos.Posts.Responses.PostResponseDto>> ObterFeedReviewsAsync(
-        int? idUsuarioAtual,
-        CancellationToken cancellationToken)
+    private async Task<
+        IReadOnlyList<Application.Dtos.Posts.Responses.PostResponseDto>
+    > ObterFeedReviewsAsync(int? idUsuarioAtual, CancellationToken cancellationToken)
     {
         if (idUsuarioAtual is null || recomendacaoRepository is null)
         {
-            return (await postRepository.ListarRecentesAsync(QuantidadeReviewsFeed, idUsuarioAtual, cancellationToken))
+            return (
+                await postRepository.ListarRecentesAsync(
+                    QuantidadeReviewsFeed,
+                    idUsuarioAtual,
+                    cancellationToken
+                )
+            )
                 .Select(PostMapper.ToPostResponse)
                 .ToList();
         }
 
-        var candidatos = await postRepository.ListarRecentesAsync(CandidatosReviewsFeed, idUsuarioAtual, cancellationToken);
+        var candidatos = await postRepository.ListarRecentesAsync(
+            CandidatosReviewsFeed,
+            idUsuarioAtual,
+            cancellationToken
+        );
         if (candidatos.Count == 0)
         {
             return [];
@@ -489,13 +620,19 @@ public class VitrineService(
 
         try
         {
-            seguindo = (await recomendacaoRepository.ListarIdsSeguindoAsync(idUsuarioAtual.Value, cancellationToken)).ToHashSet();
+            seguindo = (
+                await recomendacaoRepository.ListarIdsSeguindoAsync(
+                    idUsuarioAtual.Value,
+                    cancellationToken
+                )
+            ).ToHashSet();
             compatibilidade = recomendacaoService is null
                 ? new Dictionary<int, int>()
                 : await recomendacaoService.ObterMapaCompatibilidadeAsync(
                     idUsuarioAtual.Value,
                     candidatos.Select(c => c.IdUsuario),
-                    cancellationToken);
+                    cancellationToken
+                );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -508,8 +645,13 @@ public class VitrineService(
         return candidatos
             .Select(post =>
             {
-                var recencia = PontuacaoEngajamentoRegra.FatorDecaimento(post.DataCriacao, agora, MeiaVidaFeedHoras / 24.0);
-                var afinidadeSocial = 1.0
+                var recencia = PontuacaoEngajamentoRegra.FatorDecaimento(
+                    post.DataCriacao,
+                    agora,
+                    MeiaVidaFeedHoras / 24.0
+                );
+                var afinidadeSocial =
+                    1.0
                     + (seguindo.Contains(post.IdUsuario) ? 1.5 : 0.0)
                     + (compatibilidade.GetValueOrDefault(post.IdUsuario) / 100.0 * 1.2)
                     + (PontuacaoEngajamentoRegra.Saturar(post.QuantidadeCurtidas) * 0.25);

@@ -31,21 +31,30 @@ public class RedisCatalogoCacheService(
         }
     }
 
-    public async Task SalvarAsync<T>(string chave, T valor, TimeSpan expiracao, CancellationToken cancellationToken = default)
+    public async Task SalvarAsync<T>(
+        string chave,
+        T valor,
+        TimeSpan expiracao,
+        CancellationToken cancellationToken = default
+    )
     {
         try
         {
             var json = JsonSerializer.Serialize(valor, JsonOptions);
             var options = new DistributedCacheEntryOptions
             {
-                AbsoluteExpirationRelativeToNow = expiracao
+                AbsoluteExpirationRelativeToNow = expiracao,
             };
 
             await cache.SetStringAsync(chave, json, options, cancellationToken);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Falha ao salvar chave {Chave} no cache Redis de catálogo.", chave);
+            logger.LogWarning(
+                ex,
+                "Falha ao salvar chave {Chave} no cache Redis de catálogo.",
+                chave
+            );
         }
     }
 
@@ -57,7 +66,11 @@ public class RedisCatalogoCacheService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Falha ao remover chave {Chave} do cache Redis de catálogo.", chave);
+            logger.LogWarning(
+                ex,
+                "Falha ao remover chave {Chave} do cache Redis de catálogo.",
+                chave
+            );
         }
     }
 }

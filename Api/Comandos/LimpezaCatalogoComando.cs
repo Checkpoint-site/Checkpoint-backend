@@ -35,43 +35,61 @@ public static class LimpezaCatalogoComando
 
     private static async Task<int> VerificarAsync(ILimpezaCatalogoService service, string[] args)
     {
-        var atrasoMs = int.TryParse(ObterValor(args, "--atraso-ms"), out var valor) ? Math.Max(0, valor) : 1600;
+        var atrasoMs = int.TryParse(ObterValor(args, "--atraso-ms"), out var valor)
+            ? Math.Max(0, valor)
+            : 1600;
         var caminhoRelatorio = ObterValor(args, "--relatorio");
 
-        Console.WriteLine($"Verificando o tipo de cada jogo salvo na Steam (1 consulta a cada {atrasoMs} ms). Nada será apagado.");
+        Console.WriteLine(
+            $"Verificando o tipo de cada jogo salvo na Steam (1 consulta a cada {atrasoMs} ms). Nada será apagado."
+        );
 
-        var relatorio = await service.VerificarAsync(new VerificarCatalogoRequestDto
-        {
-            AtrasoEntreConsultas = TimeSpan.FromMilliseconds(atrasoMs),
-            Progresso = new ProgressoConsole()
-        });
+        var relatorio = await service.VerificarAsync(
+            new VerificarCatalogoRequestDto
+            {
+                AtrasoEntreConsultas = TimeSpan.FromMilliseconds(atrasoMs),
+                Progresso = new ProgressoConsole(),
+            }
+        );
 
         Console.WriteLine();
-        Console.WriteLine($"Analisados: {relatorio.Analisados} | Não-jogos: {relatorio.NaoJogos.Count} | Falhas de consulta: {relatorio.FalhasConsulta.Count}");
+        Console.WriteLine(
+            $"Analisados: {relatorio.Analisados} | Não-jogos: {relatorio.NaoJogos.Count} | Falhas de consulta: {relatorio.FalhasConsulta.Count}"
+        );
 
         foreach (var item in relatorio.NaoJogos)
         {
             var vinculo = item.PossuiVinculos ? "  [possui vínculos: será mantido]" : string.Empty;
-            Console.WriteLine($"  {item.SteamAppId,-9} {item.Tipo,-8} {item.Nome}{vinculo}");
+            Console.WriteLine($"  {item.SteamAppId, -9} {item.Tipo, -8} {item.Nome}{vinculo}");
         }
 
         if (relatorio.FalhasConsulta.Count > 0)
         {
-            Console.WriteLine($"Falhas (não verificados): {string.Join(',', relatorio.FalhasConsulta)}");
+            Console.WriteLine(
+                $"Falhas (não verificados): {string.Join(',', relatorio.FalhasConsulta)}"
+            );
         }
 
         if (!string.IsNullOrWhiteSpace(caminhoRelatorio))
         {
-            await File.WriteAllTextAsync(caminhoRelatorio, JsonSerializer.Serialize(relatorio, OpcoesJson));
+            await File.WriteAllTextAsync(
+                caminhoRelatorio,
+                JsonSerializer.Serialize(relatorio, OpcoesJson)
+            );
             Console.WriteLine($"Relatório salvo em {caminhoRelatorio}");
         }
 
-        var removiveis = relatorio.NaoJogos.Where(i => !i.PossuiVinculos).Select(i => i.SteamAppId).ToList();
+        var removiveis = relatorio
+            .NaoJogos.Where(i => !i.PossuiVinculos)
+            .Select(i => i.SteamAppId)
+            .ToList();
         if (removiveis.Count > 0)
         {
             Console.WriteLine();
             Console.WriteLine("Para remover os itens sem vínculos:");
-            Console.WriteLine($"  dotnet run --project Api -- {Nome} --aplicar {string.Join(',', removiveis)}");
+            Console.WriteLine(
+                $"  dotnet run --project Api -- {Nome} --aplicar {string.Join(',', removiveis)}"
+            );
         }
 
         return 0;
@@ -95,18 +113,25 @@ public static class LimpezaCatalogoComando
         var resultado = await service.RemoverNaoJogosAsync(ids);
 
         Console.WriteLine($"Removidos: {Formatar(resultado.Removidos)}");
-        Console.WriteLine($"Mantidos (possuem vínculos): {Formatar(resultado.MantidosPorVinculos)}");
-        Console.WriteLine($"Ignorados (a Steam diz que é jogo): {Formatar(resultado.IgnoradosPorSerJogo)}");
+        Console.WriteLine(
+            $"Mantidos (possuem vínculos): {Formatar(resultado.MantidosPorVinculos)}"
+        );
+        Console.WriteLine(
+            $"Ignorados (a Steam diz que é jogo): {Formatar(resultado.IgnoradosPorSerJogo)}"
+        );
         Console.WriteLine($"Não encontrados no banco: {Formatar(resultado.NaoEncontrados)}");
         Console.WriteLine($"Falhas de consulta: {Formatar(resultado.FalhasConsulta)}");
         return resultado.FalhasConsulta.Count > 0 ? 2 : 0;
     }
 
-    private static string Formatar(IReadOnlyList<int> ids) => ids.Count == 0 ? "-" : string.Join(',', ids);
+    private static string Formatar(IReadOnlyList<int> ids) =>
+        ids.Count == 0 ? "-" : string.Join(',', ids);
 
     private static string? ObterValor(string[] args, string chave)
     {
-        var indice = Array.FindIndex(args, a => a.Equals(chave, StringComparison.OrdinalIgnoreCase));
+        var indice = Array.FindIndex(args, a =>
+            a.Equals(chave, StringComparison.OrdinalIgnoreCase)
+        );
         return indice >= 0 && indice + 1 < args.Length ? args[indice + 1] : null;
     }
 
@@ -116,7 +141,9 @@ public static class LimpezaCatalogoComando
         {
             if (value.Analisados % 25 == 0)
             {
-                Console.WriteLine($"  ... {value.Analisados} analisados, {value.NaoJogosEncontrados} não-jogos (último: {value.UltimoJogo})");
+                Console.WriteLine(
+                    $"  ... {value.Analisados} analisados, {value.NaoJogosEncontrados} não-jogos (último: {value.UltimoJogo})"
+                );
             }
         }
     }

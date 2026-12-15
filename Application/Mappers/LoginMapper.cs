@@ -8,5 +8,4 @@ namespace Application.Mappers;
 public static partial class LoginMapper
 {
     public static partial LoginCommandsDto ToCommand(LoginRequestDto Request);
-
 }

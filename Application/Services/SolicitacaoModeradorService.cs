@@ -16,11 +16,14 @@ public class SolicitacaoModeradorService(
 {
     public async Task<SolicitacaoModeradorResponseDto> SolicitarAsync(
         int idUsuarioSolicitante,
-        CriarSolicitacaoModeradorRequestDto request)
+        CriarSolicitacaoModeradorRequestDto request
+    )
     {
         if (string.IsNullOrWhiteSpace(request.Motivo) || request.Motivo.Trim().Length < 10)
         {
-            throw new ValidationException("O motivo da solicitação deve ter pelo menos 10 caracteres.");
+            throw new ValidationException(
+                "O motivo da solicitação deve ter pelo menos 10 caracteres."
+            );
         }
 
         var usuario = await repository.ObterUsuarioPorIdAsync(idUsuarioSolicitante)
@@ -33,7 +36,9 @@ public class SolicitacaoModeradorService(
 
         if (RegrasModeracaoUtil.UsuarioEstaSuspenso(usuario))
         {
-            throw new ForbiddenException("Usuários suspensos não podem solicitar acesso de moderador.");
+            throw new ForbiddenException(
+                "Usuários suspensos não podem solicitar acesso de moderador."
+            );
         }
 
         if (usuario.TipoPerfil != TipoPerfilUsuario.Regular)
@@ -44,7 +49,9 @@ public class SolicitacaoModeradorService(
         var jaPossuiAberta = await repository.ExisteSolicitacaoAbertaAsync(idUsuarioSolicitante);
         if (jaPossuiAberta)
         {
-            throw new ConflictException("Você já possui uma solicitação de moderação em andamento.");
+            throw new ConflictException(
+                "Você já possui uma solicitação de moderação em andamento."
+            );
         }
 
         var agora = DateTime.UtcNow;
@@ -55,7 +62,7 @@ public class SolicitacaoModeradorService(
             Motivo = request.Motivo.Trim(),
             Status = StatusSolicitacaoModerador.Pendente,
             DataCriacao = agora,
-            DataAtualizacao = agora
+            DataAtualizacao = agora,
         };
 
         var criada = await repository.CriarAsync(novaSolicitacao);
@@ -65,13 +72,16 @@ public class SolicitacaoModeradorService(
             await notificacaoService.NotificarNovaSolicitacaoModeradorAsync(
                 criada.Id,
                 idUsuarioSolicitante,
-                usuario.Nome);
+                usuario.Nome
+            );
         }
 
         return MapearResposta(criada);
     }
 
-    public async Task<SolicitacaoModeradorResponseDto?> ObterMinhaSolicitacaoAsync(int idUsuarioSolicitante)
+    public async Task<SolicitacaoModeradorResponseDto?> ObterMinhaSolicitacaoAsync(
+        int idUsuarioSolicitante
+    )
     {
         var solicitacao = await repository.ObterUltimaPorUsuarioAsync(idUsuarioSolicitante);
         if (solicitacao is null)
@@ -81,8 +91,10 @@ public class SolicitacaoModeradorService(
 
         // Aprovações anteriores a um rebaixamento (inclusive as gravadas antes do status
         // Revogada existir) não devem continuar parabenizando quem já não é moderador.
-        if (solicitacao.Status == StatusSolicitacaoModerador.Aprovada
-            && solicitacao.UsuarioSolicitante?.TipoPerfil == TipoPerfilUsuario.Regular)
+        if (
+            solicitacao.Status == StatusSolicitacaoModerador.Aprovada
+            && solicitacao.UsuarioSolicitante?.TipoPerfil == TipoPerfilUsuario.Regular
+        )
         {
             solicitacao.Status = StatusSolicitacaoModerador.Revogada;
         }
@@ -90,14 +102,21 @@ public class SolicitacaoModeradorService(
         return MapearResposta(solicitacao);
     }
 
-    public async Task<IReadOnlyList<SolicitacaoModeradorResponseDto>> ListarAsync(string? status = null)
+    public async Task<IReadOnlyList<SolicitacaoModeradorResponseDto>> ListarAsync(
+        string? status = null
+    )
     {
         StatusSolicitacaoModerador? filtroStatus = null;
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            if (!Enum.TryParse<StatusSolicitacaoModerador>(status.Trim(), ignoreCase: true, out var parsed)
-                || !Enum.IsDefined(parsed))
+            if (
+                !Enum.TryParse<StatusSolicitacaoModerador>(
+                    status.Trim(),
+                    ignoreCase: true,
+                    out var parsed
+                ) || !Enum.IsDefined(parsed)
+            )
             {
                 throw new ValidationException($"Status de solicitação '{status}' é inválido.");
             }
@@ -109,20 +128,29 @@ public class SolicitacaoModeradorService(
         return [.. solicitacoes.Select(MapearResposta)];
     }
 
-    public async Task<SolicitacaoModeradorResponseDto> AprovarAsync(int idSolicitacao, int idAvaliador)
+    public async Task<SolicitacaoModeradorResponseDto> AprovarAsync(
+        int idSolicitacao,
+        int idAvaliador
+    )
     {
         var avaliador = await repository.ObterUsuarioPorIdAsync(idAvaliador)
             ?? throw new NotFoundException("Avaliador não encontrado.");
 
         if (avaliador.ContaDeletada || RegrasModeracaoUtil.UsuarioEstaSuspenso(avaliador))
         {
-            throw new ForbiddenException("Sua conta não tem permissão ativa para avaliar solicitações.");
+            throw new ForbiddenException(
+                "Sua conta não tem permissão ativa para avaliar solicitações."
+            );
         }
 
         var solicitacao = await repository.ObterPorIdAsync(idSolicitacao)
             ?? throw new NotFoundException("Solicitação de moderação não encontrada.");
 
-        var aprovadaDefinitivamente = RegrasModeracaoUtil.AprovarSolicitacao(solicitacao, avaliador.Id, avaliador.TipoPerfil);
+        var aprovadaDefinitivamente = RegrasModeracaoUtil.AprovarSolicitacao(
+            solicitacao,
+            avaliador.Id,
+            avaliador.TipoPerfil
+        );
 
         if (aprovadaDefinitivamente)
         {
@@ -144,7 +172,8 @@ public class SolicitacaoModeradorService(
                 atualizada.IdUsuarioSolicitante,
                 avaliador.Id,
                 avaliador.Nome,
-                atualizada.Status);
+                atualizada.Status
+            );
         }
 
         return MapearResposta(atualizada);
@@ -153,20 +182,28 @@ public class SolicitacaoModeradorService(
     public async Task<SolicitacaoModeradorResponseDto> RecusarAsync(
         int idSolicitacao,
         int idAvaliador,
-        RecusarSolicitacaoModeradorRequestDto request)
+        RecusarSolicitacaoModeradorRequestDto request
+    )
     {
         var avaliador = await repository.ObterUsuarioPorIdAsync(idAvaliador)
             ?? throw new NotFoundException("Avaliador não encontrado.");
 
         if (avaliador.ContaDeletada || RegrasModeracaoUtil.UsuarioEstaSuspenso(avaliador))
         {
-            throw new ForbiddenException("Sua conta não tem permissão ativa para avaliar solicitações.");
+            throw new ForbiddenException(
+                "Sua conta não tem permissão ativa para avaliar solicitações."
+            );
         }
 
         var solicitacao = await repository.ObterPorIdAsync(idSolicitacao)
             ?? throw new NotFoundException("Solicitação de moderação não encontrada.");
 
-        RegrasModeracaoUtil.RecusarSolicitacao(solicitacao, avaliador.Id, avaliador.TipoPerfil, request.Motivo);
+        RegrasModeracaoUtil.RecusarSolicitacao(
+            solicitacao,
+            avaliador.Id,
+            avaliador.TipoPerfil,
+            request.Motivo
+        );
         await repository.SalvarAlteracoesAsync();
 
         var atualizada = await repository.ObterPorIdAsync(solicitacao.Id) ?? solicitacao;
@@ -179,13 +216,17 @@ public class SolicitacaoModeradorService(
                 avaliador.Id,
                 avaliador.Nome,
                 atualizada.Status,
-                atualizada.MotivoRecusa);
+                atualizada.MotivoRecusa
+            );
         }
 
         return MapearResposta(atualizada);
     }
 
-    public async Task<SolicitacaoModeradorResponseDto> CancelarAsync(int idSolicitacao, int idUsuarioSolicitante)
+    public async Task<SolicitacaoModeradorResponseDto> CancelarAsync(
+        int idSolicitacao,
+        int idUsuarioSolicitante
+    )
     {
         var solicitacao = await repository.ObterPorIdAsync(idSolicitacao)
             ?? throw new NotFoundException("Solicitação de moderação não encontrada.");
@@ -196,23 +237,26 @@ public class SolicitacaoModeradorService(
         return MapearResposta(solicitacao);
     }
 
-    private static SolicitacaoModeradorResponseDto MapearResposta(SolicitacaoModerador solicitacao) => new()
-    {
-        Id = solicitacao.Id,
-        IdUsuarioSolicitante = solicitacao.IdUsuarioSolicitante,
-        NomeSolicitante = solicitacao.UsuarioSolicitante?.Nome ?? string.Empty,
-        EmailSolicitante = solicitacao.UsuarioSolicitante?.Email ?? string.Empty,
-        Motivo = solicitacao.Motivo,
-        Status = solicitacao.Status.ToString(),
-        IdPrimeiroAprovador = solicitacao.IdPrimeiroAprovador,
-        NomePrimeiroAprovador = solicitacao.PrimeiroAprovador?.Nome,
-        DataPrimeiraAprovacao = solicitacao.DataPrimeiraAprovacao,
-        IdSegundoAprovador = solicitacao.IdSegundoAprovador,
-        NomeSegundoAprovador = solicitacao.SegundoAprovador?.Nome,
-        DataSegundaAprovacao = solicitacao.DataSegundaAprovacao,
-        IdAvaliadorRecusa = solicitacao.IdAvaliadorRecusa,
-        MotivoRecusa = solicitacao.MotivoRecusa,
-        DataCriacao = solicitacao.DataCriacao,
-        DataAtualizacao = solicitacao.DataAtualizacao
-    };
+    private static SolicitacaoModeradorResponseDto MapearResposta(
+        SolicitacaoModerador solicitacao
+    ) =>
+        new()
+        {
+            Id = solicitacao.Id,
+            IdUsuarioSolicitante = solicitacao.IdUsuarioSolicitante,
+            NomeSolicitante = solicitacao.UsuarioSolicitante?.Nome ?? string.Empty,
+            EmailSolicitante = solicitacao.UsuarioSolicitante?.Email ?? string.Empty,
+            Motivo = solicitacao.Motivo,
+            Status = solicitacao.Status.ToString(),
+            IdPrimeiroAprovador = solicitacao.IdPrimeiroAprovador,
+            NomePrimeiroAprovador = solicitacao.PrimeiroAprovador?.Nome,
+            DataPrimeiraAprovacao = solicitacao.DataPrimeiraAprovacao,
+            IdSegundoAprovador = solicitacao.IdSegundoAprovador,
+            NomeSegundoAprovador = solicitacao.SegundoAprovador?.Nome,
+            DataSegundaAprovacao = solicitacao.DataSegundaAprovacao,
+            IdAvaliadorRecusa = solicitacao.IdAvaliadorRecusa,
+            MotivoRecusa = solicitacao.MotivoRecusa,
+            DataCriacao = solicitacao.DataCriacao,
+            DataAtualizacao = solicitacao.DataAtualizacao,
+        };
 }

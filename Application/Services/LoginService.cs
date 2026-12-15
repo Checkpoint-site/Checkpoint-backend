@@ -26,7 +26,8 @@ public class LoginService(ILoginRepository repository) : ILoginService
         if (usuarioDto.SuspensoAte.HasValue && usuarioDto.SuspensoAte.Value > DateTime.UtcNow)
         {
             throw new ForbiddenException(
-                $"Esta conta está suspensa até {usuarioDto.SuspensoAte.Value:dd/MM/yyyy 'às' HH:mm} (UTC).");
+                $"Esta conta está suspensa até {usuarioDto.SuspensoAte.Value:dd/MM/yyyy 'às' HH:mm} (UTC)."
+            );
         }
 
         string token = Token.GerarToken(
@@ -36,9 +37,6 @@ public class LoginService(ILoginRepository repository) : ILoginService
             nome: usuarioDto.Nome
         );
 
-        return new LoginResponseDto
-        {
-            Token = token
-        };
+        return new LoginResponseDto { Token = token };
     }
 }

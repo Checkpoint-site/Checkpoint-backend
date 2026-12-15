@@ -26,31 +26,52 @@ public class CatalogoEEstanteServiceTests
         public readonly List<JogoCatalogoRespostDto> Jogos = [];
         private int _nextId = 1;
 
-        public Task<JogoCatalogoRespostDto?> ObterPorIdAsync(int idJogo, CancellationToken ct = default) =>
-            Task.FromResult(Jogos.FirstOrDefault(j => j.IdJogo == idJogo));
+        public Task<JogoCatalogoRespostDto?> ObterPorIdAsync(
+            int idJogo,
+            CancellationToken ct = default
+        ) => Task.FromResult(Jogos.FirstOrDefault(j => j.IdJogo == idJogo));
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorIdsAsync(IEnumerable<int> idsJogos, CancellationToken ct = default)
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorIdsAsync(
+            IEnumerable<int> idsJogos,
+            CancellationToken ct = default
+        )
         {
             var set = idsJogos.ToHashSet();
-            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Where(j => set.Contains(j.IdJogo)).ToList());
+            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(
+                Jogos.Where(j => set.Contains(j.IdJogo)).ToList()
+            );
         }
 
-        public Task<JogoCatalogoRespostDto?> ObterPorSteamAppIdAsync(int steamAppId, CancellationToken ct = default) =>
-            Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
+        public Task<JogoCatalogoRespostDto?> ObterPorSteamAppIdAsync(
+            int steamAppId,
+            CancellationToken ct = default
+        ) => Task.FromResult(Jogos.FirstOrDefault(j => j.SteamAppId == steamAppId));
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorSteamAppIdsAsync(IEnumerable<int> steamAppIds, CancellationToken ct = default)
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ObterPorSteamAppIdsAsync(
+            IEnumerable<int> steamAppIds,
+            CancellationToken ct = default
+        )
         {
             var set = steamAppIds.ToHashSet();
-            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Where(j => set.Contains(j.SteamAppId)).ToList());
+            return Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(
+                Jogos.Where(j => set.Contains(j.SteamAppId)).ToList()
+            );
         }
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> BuscarCandidatosLocaisAsync(BuscarCandidatosLocaisCommandDto command, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.ToList());
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> BuscarCandidatosLocaisAsync(
+            BuscarCandidatosLocaisCommandDto command,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.ToList());
 
-        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ListarCatalogoLocalAsync(int limite = 60, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Take(limite).ToList());
+        public Task<IReadOnlyList<JogoCatalogoRespostDto>> ListarCatalogoLocalAsync(
+            int limite = 60,
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<JogoCatalogoRespostDto>>(Jogos.Take(limite).ToList());
 
-        public Task<JogoCatalogoRespostDto> SalvarOuAtualizarAsync(DetalhesJogoSteamDto d, CancellationToken ct = default)
+        public Task<JogoCatalogoRespostDto> SalvarOuAtualizarAsync(
+            DetalhesJogoSteamDto d,
+            CancellationToken ct = default
+        )
         {
             var indice = Jogos.FindIndex(j => j.SteamAppId == d.SteamAppId);
             if (indice >= 0)
@@ -58,7 +79,7 @@ public class CatalogoEEstanteServiceTests
                 var atualizado = Jogos[indice] with
                 {
                     Nome = d.Nome,
-                    SincronizadoEm = DateTime.UtcNow
+                    SincronizadoEm = DateTime.UtcNow,
                 };
                 Jogos[indice] = atualizado;
                 return Task.FromResult(atualizado);
@@ -80,7 +101,7 @@ public class CatalogoEEstanteServiceTests
                 TotalRecomendacoes = d.TotalRecomendacoes,
                 Gratuito = d.Gratuito,
                 EmBreve = d.EmBreve,
-                SincronizadoEm = DateTime.UtcNow
+                SincronizadoEm = DateTime.UtcNow,
             };
 
             Jogos.Add(novo);
@@ -94,13 +115,20 @@ public class CatalogoEEstanteServiceTests
         public readonly Dictionary<int, PretendeJogarRespostDto> PretendePorUsuario = [];
         private int _nextId = 1;
 
-        public Task<FavoritosRespostDto?> ObterFavoritosPorUsuarioAsync(int idUsuario, CancellationToken ct = default) =>
-            Task.FromResult(FavoritosPorUsuario.TryGetValue(idUsuario, out var fav) ? fav : null);
+        public Task<FavoritosRespostDto?> ObterFavoritosPorUsuarioAsync(
+            int idUsuario,
+            CancellationToken ct = default
+        ) => Task.FromResult(FavoritosPorUsuario.TryGetValue(idUsuario, out var fav) ? fav : null);
 
-        public Task<PretendeJogarRespostDto?> ObterPretendeJogarPorUsuarioAsync(int idUsuario, CancellationToken ct = default) =>
-            Task.FromResult(PretendePorUsuario.TryGetValue(idUsuario, out var pj) ? pj : null);
+        public Task<PretendeJogarRespostDto?> ObterPretendeJogarPorUsuarioAsync(
+            int idUsuario,
+            CancellationToken ct = default
+        ) => Task.FromResult(PretendePorUsuario.TryGetValue(idUsuario, out var pj) ? pj : null);
 
-        public Task<FavoritosRespostDto> SalvarFavoritosAsync(SalvarFavoritosCommandDto command, CancellationToken ct = default)
+        public Task<FavoritosRespostDto> SalvarFavoritosAsync(
+            SalvarFavoritosCommandDto command,
+            CancellationToken ct = default
+        )
         {
             var idCatalogo = FavoritosPorUsuario.TryGetValue(command.IdUsuario, out var atual)
                 ? atual.IdCatalogo
@@ -114,14 +142,17 @@ public class CatalogoEEstanteServiceTests
                 JogoDestaquePerfilId = command.JogoDestaquePerfilId,
                 ExibirNoTopoPerfil = command.ExibirNoTopoPerfil,
                 ObservacaoDestaque = command.ObservacaoDestaque,
-                DataAtualizacao = DateTime.UtcNow
+                DataAtualizacao = DateTime.UtcNow,
             };
 
             FavoritosPorUsuario[command.IdUsuario] = salvo;
             return Task.FromResult(salvo);
         }
 
-        public Task<PretendeJogarRespostDto> SalvarPretendeJogarAsync(SalvarPretendeJogarCommandDto command, CancellationToken ct = default)
+        public Task<PretendeJogarRespostDto> SalvarPretendeJogarAsync(
+            SalvarPretendeJogarCommandDto command,
+            CancellationToken ct = default
+        )
         {
             var idCatalogo = PretendePorUsuario.TryGetValue(command.IdUsuario, out var atual)
                 ? atual.IdCatalogo
@@ -135,7 +166,7 @@ public class CatalogoEEstanteServiceTests
                 NivelPrioridade = command.NivelPrioridade,
                 NotificarEmPromocao = command.NotificarEmPromocao,
                 MetaAnoConclusao = command.MetaAnoConclusao,
-                DataAtualizacao = DateTime.UtcNow
+                DataAtualizacao = DateTime.UtcNow,
             };
 
             PretendePorUsuario[command.IdUsuario] = salvo;
@@ -150,13 +181,19 @@ public class CatalogoEEstanteServiceTests
         public readonly Dictionary<int, UsuarioLoggerRespostDto> UsuarioLoggers = [];
         public List<UsuarioPopularComunidadeDto> Populares = [];
 
-        public Task<IReadOnlyList<GeneroLoggerRespostDto>> ObterGeneroLoggersAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<GeneroLoggerRespostDto>>(GeneroLoggers.Values.ToList());
+        public Task<IReadOnlyList<GeneroLoggerRespostDto>> ObterGeneroLoggersAsync(
+            CancellationToken ct = default
+        ) => Task.FromResult<IReadOnlyList<GeneroLoggerRespostDto>>(GeneroLoggers.Values.ToList());
 
-        public Task<JogoLoggerRespostDto?> ObterJogoLoggerAsync(int idJogo, CancellationToken ct = default) =>
-            Task.FromResult(JogoLoggers.TryGetValue(idJogo, out var l) ? l : null);
+        public Task<JogoLoggerRespostDto?> ObterJogoLoggerAsync(
+            int idJogo,
+            CancellationToken ct = default
+        ) => Task.FromResult(JogoLoggers.TryGetValue(idJogo, out var l) ? l : null);
 
-        public Task<IReadOnlyDictionary<int, JogoLoggerRespostDto>> ObterJogoLoggersPorJogosAsync(IEnumerable<int> idsJogos, CancellationToken ct = default)
+        public Task<IReadOnlyDictionary<int, JogoLoggerRespostDto>> ObterJogoLoggersPorJogosAsync(
+            IEnumerable<int> idsJogos,
+            CancellationToken ct = default
+        )
         {
             var set = idsJogos.ToHashSet();
             IReadOnlyDictionary<int, JogoLoggerRespostDto> dict = JogoLoggers
@@ -165,7 +202,10 @@ public class CatalogoEEstanteServiceTests
             return Task.FromResult(dict);
         }
 
-        public Task AplicarImpactoEstanteAsync(ImpactoEngajamentoEstanteCommandDto command, CancellationToken ct = default)
+        public Task AplicarImpactoEstanteAsync(
+            ImpactoEngajamentoEstanteCommandDto command,
+            CancellationToken ct = default
+        )
         {
             var agora = DateTime.UtcNow;
 
@@ -175,9 +215,15 @@ public class CatalogoEEstanteServiceTests
 
             JogoLoggers[command.IdJogo] = jogoAtual with
             {
-                PresencaFavoritos = AplicarDelta(jogoAtual.PresencaFavoritos, command.DeltaFavoritosJogo),
-                PresencaPretendeJogar = AplicarDelta(jogoAtual.PresencaPretendeJogar, command.DeltaPretendeJogarJogo),
-                UltimaAtualizacao = agora
+                PresencaFavoritos = AplicarDelta(
+                    jogoAtual.PresencaFavoritos,
+                    command.DeltaFavoritosJogo
+                ),
+                PresencaPretendeJogar = AplicarDelta(
+                    jogoAtual.PresencaPretendeJogar,
+                    command.DeltaPretendeJogarJogo
+                ),
+                UltimaAtualizacao = agora,
             };
 
             var usuarioAtual = UsuarioLoggers.TryGetValue(command.IdUsuario, out var ul)
@@ -186,8 +232,11 @@ public class CatalogoEEstanteServiceTests
 
             UsuarioLoggers[command.IdUsuario] = usuarioAtual with
             {
-                PresencaFavoritos = AplicarDelta(usuarioAtual.PresencaFavoritos, command.DeltaFavoritosUsuario),
-                UltimaAtualizacao = agora
+                PresencaFavoritos = AplicarDelta(
+                    usuarioAtual.PresencaFavoritos,
+                    command.DeltaFavoritosUsuario
+                ),
+                UltimaAtualizacao = agora,
             };
 
             foreach (var genero in command.Generos.Distinct())
@@ -198,9 +247,15 @@ public class CatalogoEEstanteServiceTests
 
                 GeneroLoggers[genero] = generoAtual with
                 {
-                    PresencaFavoritos = AplicarDelta(generoAtual.PresencaFavoritos, command.DeltaFavoritosGenero),
-                    PresencaPretendeJogar = AplicarDelta(generoAtual.PresencaPretendeJogar, command.DeltaPretendeJogarGenero),
-                    UltimaAtualizacao = agora
+                    PresencaFavoritos = AplicarDelta(
+                        generoAtual.PresencaFavoritos,
+                        command.DeltaFavoritosGenero
+                    ),
+                    PresencaPretendeJogar = AplicarDelta(
+                        generoAtual.PresencaPretendeJogar,
+                        command.DeltaPretendeJogarGenero
+                    ),
+                    UltimaAtualizacao = agora,
                 };
             }
 
@@ -212,10 +267,16 @@ public class CatalogoEEstanteServiceTests
             int idUsuario,
             IReadOnlyList<Generos> generosJogo,
             int deltaPostsGenero = 0,
-            CancellationToken ct = default) => Task.CompletedTask;
+            CancellationToken ct = default
+        ) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<UsuarioPopularComunidadeDto>> ObterUsuariosPopularesAsync(int limite = 10, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<UsuarioPopularComunidadeDto>>(Populares.Take(limite).ToList());
+        public Task<IReadOnlyList<UsuarioPopularComunidadeDto>> ObterUsuariosPopularesAsync(
+            int limite = 10,
+            CancellationToken ct = default
+        ) =>
+            Task.FromResult<IReadOnlyList<UsuarioPopularComunidadeDto>>(
+                Populares.Take(limite).ToList()
+            );
 
         private static ulong AplicarDelta(ulong atual, int delta)
         {
@@ -239,22 +300,25 @@ public class CatalogoEEstanteServiceTests
         public bool FalharComunicacao { get; set; }
         public readonly Dictionary<int, DetalhesJogoSteamDto> Detalhes = [];
 
-        public Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarJogosAsync(string jogoBuscado, CancellationToken ct = default)
+        public Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarJogosAsync(
+            string jogoBuscado,
+            CancellationToken ct = default
+        )
         {
             if (FalharComunicacao)
             {
                 throw new IntegrationException("Steam indisponível.");
             }
 
-            var itens = Detalhes.Values
-                .Select(d => new ItemBuscaSteamDto
+            var itens = Detalhes
+                .Values.Select(d => new ItemBuscaSteamDto
                 {
                     SteamAppId = d.SteamAppId,
                     Nome = d.Nome,
                     ImagemCapaUrl = d.ImagemCapaUrl,
                     Gratuito = d.Gratuito,
                     PrecoOriginalCentavos = d.PrecoOriginalCentavos,
-                    PrecoFinalCentavos = d.PrecoFinalCentavos
+                    PrecoFinalCentavos = d.PrecoFinalCentavos,
                 })
                 .ToList();
 
@@ -262,15 +326,20 @@ public class CatalogoEEstanteServiceTests
         }
 
         public Task<DestaquesSteamDto> ObterDestaquesAsync(CancellationToken ct = default) =>
-            Task.FromResult(new DestaquesSteamDto
-            {
-                MaisVendidos = [],
-                Lancamentos = [],
-                OfertasEspeciais = [],
-                EmBreve = []
-            });
+            Task.FromResult(
+                new DestaquesSteamDto
+                {
+                    MaisVendidos = [],
+                    Lancamentos = [],
+                    OfertasEspeciais = [],
+                    EmBreve = [],
+                }
+            );
 
-        public Task<DetalhesJogoSteamDto?> ObterDetalhesJogoAsync(int steamAppId, CancellationToken ct = default)
+        public Task<DetalhesJogoSteamDto?> ObterDetalhesJogoAsync(
+            int steamAppId,
+            CancellationToken ct = default
+        )
         {
             if (FalharComunicacao)
             {
@@ -286,9 +355,16 @@ public class CatalogoEEstanteServiceTests
         public readonly Dictionary<string, object> Dados = [];
 
         public Task<T?> ObterAsync<T>(string chave, CancellationToken ct = default) =>
-            Task.FromResult(Dados.TryGetValue(chave, out var valor) && valor is T tipado ? tipado : default);
+            Task.FromResult(
+                Dados.TryGetValue(chave, out var valor) && valor is T tipado ? tipado : default
+            );
 
-        public Task SalvarAsync<T>(string chave, T valor, TimeSpan expiracao, CancellationToken ct = default)
+        public Task SalvarAsync<T>(
+            string chave,
+            T valor,
+            TimeSpan expiracao,
+            CancellationToken ct = default
+        )
         {
             if (valor is not null)
             {
@@ -329,12 +405,23 @@ public class CatalogoEEstanteServiceTests
             TotalRecomendacoes = 700000,
             PrecoOriginalCentavos = 12999,
             PrecoFinalCentavos = 3249,
-            PercentualDesconto = 75
+            PercentualDesconto = 75,
         };
 
-        var regraFactory = new RegraEstanteFactory([new RegraEstanteFavoritos(), new RegraEstantePretendeJogar()]);
-        var buscaFactory = new BuscaCatalogoStrategyFactory([new BuscaPorNomeStrategy(), new BuscaPorAnoStrategy(), new BuscaPorAutorStrategy()]);
-        var algoritmoFactory = new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo(), new AlgoritmoTendenciaGenero(), new AlgoritmoCustoBeneficio()]);
+        var regraFactory = new RegraEstanteFactory([
+            new RegraEstanteFavoritos(),
+            new RegraEstantePretendeJogar(),
+        ]);
+        var buscaFactory = new BuscaCatalogoStrategyFactory([
+            new BuscaPorNomeStrategy(),
+            new BuscaPorAnoStrategy(),
+            new BuscaPorAutorStrategy(),
+        ]);
+        var algoritmoFactory = new AlgoritmoCuradoriaFactory([
+            new AlgoritmoPopularidadeJogo(),
+            new AlgoritmoTendenciaGenero(),
+            new AlgoritmoCustoBeneficio(),
+        ]);
 
         var estanteService = new EstanteService(
             estanteRepo,
@@ -342,7 +429,8 @@ public class CatalogoEEstanteServiceTests
             loggerRepo,
             steamService,
             cacheService,
-            regraFactory);
+            regraFactory
+        );
 
         var catalogoService = new CatalogoService(
             catalogoRepo,
@@ -350,22 +438,25 @@ public class CatalogoEEstanteServiceTests
             steamService,
             cacheService,
             buscaFactory,
-            algoritmoFactory);
+            algoritmoFactory
+        );
 
-        var estantes = await estanteService.AdicionarJogoAsync(idUsuario: 42, new AlterarJogoEstanteRequestDto
-        {
-            TipoEstante = "favoritos",
-            SteamAppId = 292030
-        });
+        var estantes = await estanteService.AdicionarJogoAsync(
+            idUsuario: 42,
+            new AlterarJogoEstanteRequestDto { TipoEstante = "favoritos", SteamAppId = 292030 }
+        );
         Assert.Single(estantes.Favoritos.Jogos);
         Assert.Equal(75, estantes.Favoritos.Jogos[0].PercentualDesconto);
 
-        var favAtualizado = await estanteService.AtualizarConfiguracaoFavoritosAsync(42, new AtualizarFavoritosConfigRequestDto
-        {
-            JogoDestaqueSteamAppId = 292030,
-            ExibirNoTopoPerfil = true,
-            ObservacaoDestaque = "Obra-prima absoluta!"
-        });
+        var favAtualizado = await estanteService.AtualizarConfiguracaoFavoritosAsync(
+            42,
+            new AtualizarFavoritosConfigRequestDto
+            {
+                JogoDestaqueSteamAppId = 292030,
+                ExibirNoTopoPerfil = true,
+                ObservacaoDestaque = "Obra-prima absoluta!",
+            }
+        );
         Assert.Equal("Obra-prima absoluta!", favAtualizado.ObservacaoDestaque);
         Assert.NotNull(favAtualizado.JogoDestaquePerfilId);
 
@@ -377,15 +468,21 @@ public class CatalogoEEstanteServiceTests
         var tendencias = await catalogoService.ObterTendenciasGenerosAsync();
         Assert.Equal(12, tendencias.Generos.Count);
         var topDois = tendencias.Generos.Take(2).ToList();
-        Assert.Contains(topDois, g => g.Genero == "Rpg" && g.Pontuacao > 0 && g.PresencaFavoritos == 1UL);
-        Assert.Contains(topDois, g => g.Genero == "Aventura" && g.Pontuacao > 0 && g.PresencaFavoritos == 1UL);
+        Assert.Contains(topDois, g =>
+            g.Genero == "Rpg" && g.Pontuacao > 0 && g.PresencaFavoritos == 1UL
+        );
+        Assert.Contains(topDois, g =>
+            g.Genero == "Aventura" && g.Pontuacao > 0 && g.PresencaFavoritos == 1UL
+        );
 
-        var buscaPorAutor = await catalogoService.BuscarAsync(new BuscarCatalogoRequestDto
-        {
-            Tipo = "autor",
-            JogoBuscado = "CD PROJEKT",
-            Algoritmo = "popularidade"
-        });
+        var buscaPorAutor = await catalogoService.BuscarAsync(
+            new BuscarCatalogoRequestDto
+            {
+                Tipo = "autor",
+                JogoBuscado = "CD PROJEKT",
+                Algoritmo = "popularidade",
+            }
+        );
         Assert.Equal(1, buscaPorAutor.TotalResultados);
         Assert.Equal("The Witcher 3: Wild Hunt", buscaPorAutor.Itens[0].Nome);
     }
@@ -411,10 +508,13 @@ public class CatalogoEEstanteServiceTests
             AnoLancamento = 2020,
             PrecoOriginalCentavos = 19990,
             PrecoFinalCentavos = 19990,
-            PercentualDesconto = 0
+            PercentualDesconto = 0,
         };
 
-        var regraFactory = new RegraEstanteFactory([new RegraEstanteFavoritos(), new RegraEstantePretendeJogar()]);
+        var regraFactory = new RegraEstanteFactory([
+            new RegraEstanteFavoritos(),
+            new RegraEstantePretendeJogar(),
+        ]);
 
         var estanteService = new EstanteService(
             estanteRepo,
@@ -422,21 +522,25 @@ public class CatalogoEEstanteServiceTests
             loggerRepo,
             steamService,
             cacheService,
-            regraFactory);
+            regraFactory
+        );
 
         // 1. Usuário adiciona sem promoção no momento
-        await estanteService.AdicionarJogoAsync(idUsuario: 15, new AlterarJogoEstanteRequestDto
-        {
-            TipoEstante = "pretende-jogar",
-            SteamAppId = 1091500
-        });
+        await estanteService.AdicionarJogoAsync(
+            idUsuario: 15,
+            new AlterarJogoEstanteRequestDto
+            {
+                TipoEstante = "pretende-jogar",
+                SteamAppId = 1091500,
+            }
+        );
 
         // 2. Cache temporário do Redis expira (30 min) e entra promoção de 60% na Steam
         cacheService.Dados.Clear();
         steamService.Detalhes[1091500] = steamService.Detalhes[1091500] with
         {
             PrecoFinalCentavos = 7996,
-            PercentualDesconto = 60
+            PercentualDesconto = 60,
         };
 
         // 3. Verificação de promoções detecta a oferta nova ao vivo e repopula o Redis
@@ -457,19 +561,21 @@ public class CatalogoEEstanteServiceTests
         var steamService = new FakeSteamStoreService { FalharComunicacao = true };
         var cacheService = new FakeCacheService();
 
-        catalogoRepo.Jogos.Add(new JogoCatalogoRespostDto
-        {
-            IdJogo = 7,
-            SteamAppId = 1245620,
-            Nome = "ELDEN RING",
-            Descricao = "Action RPG",
-            Imagem = "https://steam/elden.jpg",
-            Desenvolvedora = "FromSoftware",
-            Publicadora = "Bandai Namco",
-            Generos = [Generos.Rpg, Generos.Acao],
-            AnoLancamento = 2022,
-            SincronizadoEm = DateTime.UtcNow.AddDays(-45)
-        });
+        catalogoRepo.Jogos.Add(
+            new JogoCatalogoRespostDto
+            {
+                IdJogo = 7,
+                SteamAppId = 1245620,
+                Nome = "ELDEN RING",
+                Descricao = "Action RPG",
+                Imagem = "https://steam/elden.jpg",
+                Desenvolvedora = "FromSoftware",
+                Publicadora = "Bandai Namco",
+                Generos = [Generos.Rpg, Generos.Acao],
+                AnoLancamento = 2022,
+                SincronizadoEm = DateTime.UtcNow.AddDays(-45),
+            }
+        );
 
         var catalogoService = new CatalogoService(
             catalogoRepo,
@@ -477,12 +583,12 @@ public class CatalogoEEstanteServiceTests
             steamService,
             cacheService,
             new BuscaCatalogoStrategyFactory([new BuscaPorNomeStrategy()]),
-            new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo()]));
+            new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo()])
+        );
 
-        var detalhes = await catalogoService.ObterDetalhesPorSteamAppIdAsync(new ObterDetalhesJogoRequestDto
-        {
-            SteamAppId = 1245620
-        });
+        var detalhes = await catalogoService.ObterDetalhesPorSteamAppIdAsync(
+            new ObterDetalhesJogoRequestDto { SteamAppId = 1245620 }
+        );
 
         Assert.Equal("ELDEN RING", detalhes.Nome);
         Assert.Equal(2022, detalhes.AnoLancamento);
@@ -506,7 +612,7 @@ public class CatalogoEEstanteServiceTests
                 CurtidasRecebidas = 5,
                 QuantidadeSeguidores = 4,
                 PossuiFotoPerfil = false,
-                UltimosRelatos = []
+                UltimosRelatos = [],
             },
             new UsuarioPopularComunidadeDto
             {
@@ -516,8 +622,8 @@ public class CatalogoEEstanteServiceTests
                 CurtidasRecebidas = 5,
                 QuantidadeSeguidores = 4,
                 PossuiFotoPerfil = true,
-                UltimosRelatos = []
-            }
+                UltimosRelatos = [],
+            },
         ];
 
         var catalogoService = new CatalogoService(
@@ -526,18 +632,22 @@ public class CatalogoEEstanteServiceTests
             steamService,
             cacheService,
             new BuscaCatalogoStrategyFactory([new BuscaPorNomeStrategy()]),
-            new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo()]));
+            new AlgoritmoCuradoriaFactory([new AlgoritmoPopularidadeJogo()])
+        );
 
-        var populares = await catalogoService.ObterUsuariosPopularesAsync(new ObterUsuariosPopularesRequestDto
-        {
-            Limite = 10
-        });
+        var populares = await catalogoService.ObterUsuariosPopularesAsync(
+            new ObterUsuariosPopularesRequestDto { Limite = 10 }
+        );
 
         Assert.Equal(2, populares.Count);
         Assert.Equal("ComFoto", populares[0].NomeUsuario);
         Assert.True(populares[0].PossuiFotoPerfil);
         Assert.Equal(4UL, populares[0].QuantidadeSeguidores);
         // A foto de perfil é só um desempate leve (+2), não vale mais que posts e curtidas reais.
-        Assert.Equal(populares[1].PontuacaoPopularidade + 2.0, populares[0].PontuacaoPopularidade, 2);
+        Assert.Equal(
+            populares[1].PontuacaoPopularidade + 2.0,
+            populares[0].PontuacaoPopularidade,
+            2
+        );
     }
 }

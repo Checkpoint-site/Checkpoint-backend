@@ -10,13 +10,9 @@ public class PretendeJogarConfiguration : IEntityTypeConfiguration<PretendeJogar
     {
         builder.ToTable("PretendeJogar");
 
-        builder.Property(p => p.NivelPrioridade)
-            .IsRequired()
-            .HasDefaultValue(1);
+        builder.Property(p => p.NivelPrioridade).IsRequired().HasDefaultValue(1);
 
-        builder.Property(p => p.NotificarEmPromocao)
-            .IsRequired()
-            .HasDefaultValue(true);
+        builder.Property(p => p.NotificarEmPromocao).IsRequired().HasDefaultValue(true);
 
         builder.Property(p => p.MetaAnoConclusao);
     }

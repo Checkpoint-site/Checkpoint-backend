@@ -8,12 +8,14 @@ public class CurtidaComentarioConfiguration : IEntityTypeConfiguration<CurtidaCo
 {
     public void Configure(EntityTypeBuilder<CurtidaComentario> builder)
     {
-        builder.HasOne<Comentario>()
+        builder
+            .HasOne<Comentario>()
             .WithMany()
             .HasForeignKey(cc => cc.IdComentario)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(cc => new { cc.IdUsuario, cc.IdComentario })
+        builder
+            .HasIndex(cc => new { cc.IdUsuario, cc.IdComentario })
             .IsUnique()
             .HasFilter("[IdComentario] IS NOT NULL")
             .HasDatabaseName("IX_Curtidas_Usuario_Comentario");

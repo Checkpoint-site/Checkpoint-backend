@@ -25,7 +25,9 @@ public static class CorrecaoNotasComando
         Console.WriteLine($"Notas de reviews já apagadas: {orfas.Count}");
         foreach (var nota in orfas)
         {
-            Console.WriteLine($"  usuário {nota.IdUsuario,-6} {nota.NomeUsuario,-24} jogo {nota.IdJogo,-6} {nota.NomeJogo,-36} nota {nota.Nota:0.0}");
+            Console.WriteLine(
+                $"  usuário {nota.IdUsuario, -6} {nota.NomeUsuario, -24} jogo {nota.IdJogo, -6} {nota.NomeJogo, -36} nota {nota.Nota:0.0}"
+            );
         }
 
         if (orfas.Count == 0)

@@ -12,17 +12,17 @@ public class CurtidaConfiguration : IEntityTypeConfiguration<Curtida>
 
         builder.HasKey(c => c.IdCurtida);
 
-        builder.HasDiscriminator<string>("TipoCurtida")
+        builder
+            .HasDiscriminator<string>("TipoCurtida")
             .HasValue<CurtidaPost>("Post")
             .HasValue<CurtidaComentario>("Comentario");
 
-        builder.Property<string>("TipoCurtida")
-            .HasMaxLength(30);
+        builder.Property<string>("TipoCurtida").HasMaxLength(30);
 
-        builder.Property(c => c.DataCriacao)
-            .IsRequired();
+        builder.Property(c => c.DataCriacao).IsRequired();
 
-        builder.HasOne<Usuario>()
+        builder
+            .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(c => c.IdUsuario)
             .OnDelete(DeleteBehavior.Restrict);

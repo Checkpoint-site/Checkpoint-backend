@@ -12,7 +12,10 @@ public abstract class RegraEstanteCatalogo
     public abstract string ChaveExibicao { get; }
     public abstract int LimiteMaximoJogos { get; }
 
-    public virtual void ValidarAdicaoJogo(EstanteCatalogoRespostDto estante, JogoCatalogoRespostDto jogo)
+    public virtual void ValidarAdicaoJogo(
+        EstanteCatalogoRespostDto estante,
+        JogoCatalogoRespostDto jogo
+    )
     {
         if (estante.Jogos.Contains(jogo.IdJogo))
         {
@@ -21,14 +24,17 @@ public abstract class RegraEstanteCatalogo
 
         if (estante.Jogos.Count >= LimiteMaximoJogos)
         {
-            throw new ValidationException($"Limite máximo de {LimiteMaximoJogos} jogos atingido para a estante '{ChaveExibicao}'.");
+            throw new ValidationException(
+                $"Limite máximo de {LimiteMaximoJogos} jogos atingido para a estante '{ChaveExibicao}'."
+            );
         }
     }
 
     public abstract ImpactoEngajamentoEstanteCommandDto CriarComandoImpactoLoggers(
         int idUsuario,
         JogoCatalogoRespostDto jogo,
-        bool adicionando);
+        bool adicionando
+    );
 
     protected static int ObterDelta(bool adicionando) => adicionando ? 1 : -1;
 }

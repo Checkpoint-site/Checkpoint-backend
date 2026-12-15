@@ -8,9 +8,10 @@ public static class FormatadorComunidadeUtil
     public static string FormatarTempoAtras(DateTime dataCriacaoUtc, DateTime? referenciaUtc = null)
     {
         var agora = referenciaUtc ?? DateTime.UtcNow;
-        var utcCriacao = dataCriacaoUtc.Kind == DateTimeKind.Utc
-            ? dataCriacaoUtc
-            : DateTime.SpecifyKind(dataCriacaoUtc, DateTimeKind.Utc);
+        var utcCriacao =
+            dataCriacaoUtc.Kind == DateTimeKind.Utc
+                ? dataCriacaoUtc
+                : DateTime.SpecifyKind(dataCriacaoUtc, DateTimeKind.Utc);
 
         var diferenca = agora - utcCriacao;
         if (diferenca.TotalMinutes < 1)
@@ -50,9 +51,7 @@ public static class FormatadorComunidadeUtil
         }
 
         var limpo = partes[0];
-        return limpo.Length >= 2
-            ? limpo[..2].ToUpperInvariant()
-            : limpo.ToUpperInvariant();
+        return limpo.Length >= 2 ? limpo[..2].ToUpperInvariant() : limpo.ToUpperInvariant();
     }
 
     public static string GerarHandle(string? nome)

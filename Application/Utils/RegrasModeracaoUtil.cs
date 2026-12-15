@@ -7,7 +7,8 @@ namespace Application.Utils;
 public static class RegrasModeracaoUtil
 {
     public static bool UsuarioEstaSuspenso(Usuario usuario, DateTime? referenciaUtc = null) =>
-        usuario.SuspensoAte.HasValue && usuario.SuspensoAte.Value > (referenciaUtc ?? DateTime.UtcNow);
+        usuario.SuspensoAte.HasValue
+        && usuario.SuspensoAte.Value > (referenciaUtc ?? DateTime.UtcNow);
 
     public static bool EhModeradorOuAdmin(TipoPerfilUsuario perfil) =>
         perfil is TipoPerfilUsuario.Moderador or TipoPerfilUsuario.Admin;
@@ -16,13 +17,19 @@ public static class RegrasModeracaoUtil
     {
         if (!EhModeradorOuAdmin(ator.TipoPerfil) || ator.ContaDeletada || UsuarioEstaSuspenso(ator))
         {
-            throw new ForbiddenException("Apenas moderadores ou administradores ativos podem fazer isso.");
+            throw new ForbiddenException(
+                "Apenas moderadores ou administradores ativos podem fazer isso."
+            );
         }
     }
 
     public static void GarantirAdminAtivo(Usuario ator)
     {
-        if (ator.TipoPerfil != TipoPerfilUsuario.Admin || ator.ContaDeletada || UsuarioEstaSuspenso(ator))
+        if (
+            ator.TipoPerfil != TipoPerfilUsuario.Admin
+            || ator.ContaDeletada
+            || UsuarioEstaSuspenso(ator)
+        )
         {
             throw new ForbiddenException("Apenas administradores ativos podem fazer isso.");
         }
@@ -35,7 +42,10 @@ public static class RegrasModeracaoUtil
     public static bool PodeModerarUsuario(Usuario ator, Usuario alvo) =>
         ator.Id != alvo.Id
         && alvo.TipoPerfil != TipoPerfilUsuario.Admin
-        && (ator.TipoPerfil == TipoPerfilUsuario.Admin || alvo.TipoPerfil == TipoPerfilUsuario.Regular);
+        && (
+            ator.TipoPerfil == TipoPerfilUsuario.Admin
+            || alvo.TipoPerfil == TipoPerfilUsuario.Regular
+        );
 
     public static void GarantirPodeModerarUsuario(Usuario ator, Usuario alvo)
     {
@@ -49,9 +59,14 @@ public static class RegrasModeracaoUtil
             throw new ForbiddenException("Administradores não podem ser moderados.");
         }
 
-        if (ator.TipoPerfil != TipoPerfilUsuario.Admin && alvo.TipoPerfil != TipoPerfilUsuario.Regular)
+        if (
+            ator.TipoPerfil != TipoPerfilUsuario.Admin
+            && alvo.TipoPerfil != TipoPerfilUsuario.Regular
+        )
         {
-            throw new ForbiddenException("Moderadores não podem moderar outros moderadores. Peça a um administrador.");
+            throw new ForbiddenException(
+                "Moderadores não podem moderar outros moderadores. Peça a um administrador."
+            );
         }
     }
 
@@ -69,17 +84,22 @@ public static class RegrasModeracaoUtil
     }
 
     public static bool SolicitacaoEstaAberta(StatusSolicitacaoModerador status) =>
-        status is StatusSolicitacaoModerador.Pendente or StatusSolicitacaoModerador.AguardandoSegundaAprovacao;
+        status
+            is StatusSolicitacaoModerador.Pendente
+                or StatusSolicitacaoModerador.AguardandoSegundaAprovacao;
 
     public static bool AprovarSolicitacao(
         SolicitacaoModerador solicitacao,
         int idAvaliador,
         TipoPerfilUsuario perfilAvaliador,
-        DateTime? agoraUtc = null)
+        DateTime? agoraUtc = null
+    )
     {
         if (perfilAvaliador is not (TipoPerfilUsuario.Moderador or TipoPerfilUsuario.Admin))
         {
-            throw new ForbiddenException("Apenas moderadores ou administradores podem aprovar solicitações.");
+            throw new ForbiddenException(
+                "Apenas moderadores ou administradores podem aprovar solicitações."
+            );
         }
 
         if (idAvaliador == solicitacao.IdUsuarioSolicitante)
@@ -89,7 +109,9 @@ public static class RegrasModeracaoUtil
 
         if (!SolicitacaoEstaAberta(solicitacao.Status))
         {
-            throw new ValidationException($"Não é possível aprovar uma solicitação com status '{solicitacao.Status}'.");
+            throw new ValidationException(
+                $"Não é possível aprovar uma solicitação com status '{solicitacao.Status}'."
+            );
         }
 
         var agora = agoraUtc ?? DateTime.UtcNow;
@@ -123,7 +145,9 @@ public static class RegrasModeracaoUtil
 
         if (solicitacao.IdPrimeiroAprovador == idAvaliador)
         {
-            throw new ValidationException("Você já aprovou esta solicitação. É necessária a aprovação de outro moderador.");
+            throw new ValidationException(
+                "Você já aprovou esta solicitação. É necessária a aprovação de outro moderador."
+            );
         }
 
         solicitacao.IdSegundoAprovador = idAvaliador;
@@ -138,21 +162,28 @@ public static class RegrasModeracaoUtil
         int idAvaliador,
         TipoPerfilUsuario perfilAvaliador,
         string motivoRecusa,
-        DateTime? agoraUtc = null)
+        DateTime? agoraUtc = null
+    )
     {
         if (perfilAvaliador is not (TipoPerfilUsuario.Moderador or TipoPerfilUsuario.Admin))
         {
-            throw new ForbiddenException("Apenas moderadores ou administradores podem recusar solicitações.");
+            throw new ForbiddenException(
+                "Apenas moderadores ou administradores podem recusar solicitações."
+            );
         }
 
         if (idAvaliador == solicitacao.IdUsuarioSolicitante)
         {
-            throw new ValidationException("Você não pode recusar a própria solicitação; utilize a opção de cancelamento.");
+            throw new ValidationException(
+                "Você não pode recusar a própria solicitação; utilize a opção de cancelamento."
+            );
         }
 
         if (!SolicitacaoEstaAberta(solicitacao.Status))
         {
-            throw new ValidationException($"Não é possível recusar uma solicitação com status '{solicitacao.Status}'.");
+            throw new ValidationException(
+                $"Não é possível recusar uma solicitação com status '{solicitacao.Status}'."
+            );
         }
 
         if (string.IsNullOrWhiteSpace(motivoRecusa))
@@ -170,7 +201,8 @@ public static class RegrasModeracaoUtil
     public static void CancelarSolicitacao(
         SolicitacaoModerador solicitacao,
         int idUsuario,
-        DateTime? agoraUtc = null)
+        DateTime? agoraUtc = null
+    )
     {
         if (idUsuario != solicitacao.IdUsuarioSolicitante)
         {
@@ -190,7 +222,9 @@ public static class RegrasModeracaoUtil
     {
         if (post.PostDeletado)
         {
-            throw new ValidationException("Não é possível alterar a marcação de spoiler de um post excluído.");
+            throw new ValidationException(
+                "Não é possível alterar a marcação de spoiler de um post excluído."
+            );
         }
 
         post.TemSpoiler = temSpoiler;
@@ -200,7 +234,9 @@ public static class RegrasModeracaoUtil
     {
         if (comentario.ComentarioDeletado)
         {
-            throw new ValidationException("Não é possível alterar a marcação de spoiler de um comentário excluído.");
+            throw new ValidationException(
+                "Não é possível alterar a marcação de spoiler de um comentário excluído."
+            );
         }
 
         comentario.TemSpoiler = temSpoiler;

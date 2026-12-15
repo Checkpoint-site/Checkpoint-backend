@@ -9,62 +9,66 @@ namespace Test.Persistence.Services;
 
 public class SteamStoreServiceTests
 {
-    private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
+    private sealed class StubHttpMessageHandler(
+        Func<HttpRequestMessage, HttpResponseMessage> responder
+    ) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(responder(request));
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(responder(request));
     }
 
     [Fact]
     public async Task ObterDetalhesJogoAsync_ComPayloadRealPtBr_ExtraiGenerosAnoAutorEPrecoCorretamente()
     {
         const string payloadJson = """
-        {
-          "292030": {
-            "success": true,
-            "data": {
-              "type": "game",
-              "name": "The Witcher 3: Wild Hunt",
-              "steam_appid": 292030,
-              "is_free": false,
-              "short_description": "Você é Geralt de Rívia, mercenário matador de monstros.",
-              "header_image": "https://cdn.akamai.steamstatic.com/steam/apps/292030/header.jpg",
-              "developers": ["CD PROJEKT RED"],
-              "publishers": ["CD PROJEKT RED"],
-              "price_overview": {
-                "currency": "BRL",
-                "initial": 12999,
-                "final": 3249,
-                "discount_percent": 75
-              },
-              "metacritic": {
-                "score": 93
-              },
-              "genres": [
-                { "id": "3", "description": "RPG" },
-                { "id": "25", "description": "Aventura" },
-                { "id": "999", "description": "Tag Desconhecida" }
-              ],
-              "recommendations": {
-                "total": 725000
-              },
-              "release_date": {
-                "coming_soon": false,
-                "date": "18/mai./2015"
+            {
+              "292030": {
+                "success": true,
+                "data": {
+                  "type": "game",
+                  "name": "The Witcher 3: Wild Hunt",
+                  "steam_appid": 292030,
+                  "is_free": false,
+                  "short_description": "Você é Geralt de Rívia, mercenário matador de monstros.",
+                  "header_image": "https://cdn.akamai.steamstatic.com/steam/apps/292030/header.jpg",
+                  "developers": ["CD PROJEKT RED"],
+                  "publishers": ["CD PROJEKT RED"],
+                  "price_overview": {
+                    "currency": "BRL",
+                    "initial": 12999,
+                    "final": 3249,
+                    "discount_percent": 75
+                  },
+                  "metacritic": {
+                    "score": 93
+                  },
+                  "genres": [
+                    { "id": "3", "description": "RPG" },
+                    { "id": "25", "description": "Aventura" },
+                    { "id": "999", "description": "Tag Desconhecida" }
+                  ],
+                  "recommendations": {
+                    "total": 725000
+                  },
+                  "release_date": {
+                    "coming_soon": false,
+                    "date": "18/mai./2015"
+                  }
+                }
               }
             }
-          }
-        }
-        """;
+            """;
 
         var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(payloadJson, Encoding.UTF8, "application/json")
+            Content = new StringContent(payloadJson, Encoding.UTF8, "application/json"),
         });
 
         using var httpClient = new HttpClient(handler)
         {
-            BaseAddress = new Uri("https://store.steampowered.com/api/")
+            BaseAddress = new Uri("https://store.steampowered.com/api/"),
         };
 
         var service = new SteamStoreService(httpClient, NullLogger<SteamStoreService>.Instance);
@@ -85,10 +89,12 @@ public class SteamStoreServiceTests
     [Fact]
     public async Task BuscarJogosAsync_QuandoSteamRetornaErroHttp_LancaIntegrationException()
     {
-        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(
+            HttpStatusCode.TooManyRequests
+        ));
         using var httpClient = new HttpClient(handler)
         {
-            BaseAddress = new Uri("https://store.steampowered.com/api/")
+            BaseAddress = new Uri("https://store.steampowered.com/api/"),
         };
 
         var service = new SteamStoreService(httpClient, NullLogger<SteamStoreService>.Instance);
@@ -100,12 +106,12 @@ public class SteamStoreServiceTests
     {
         var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(payloadJson, Encoding.UTF8, "application/json")
+            Content = new StringContent(payloadJson, Encoding.UTF8, "application/json"),
         });
 
         var httpClient = new HttpClient(handler)
         {
-            BaseAddress = new Uri("https://store.steampowered.com/api/")
+            BaseAddress = new Uri("https://store.steampowered.com/api/"),
         };
 
         return new SteamStoreService(httpClient, NullLogger<SteamStoreService>.Instance);
@@ -119,21 +125,21 @@ public class SteamStoreServiceTests
     public async Task ObterDetalhesJogoAsync_QuandoAppNaoEhJogo_RetornaNull(string tipoApp)
     {
         var payloadJson = $$"""
-        {
-          "1234": {
-            "success": true,
-            "data": {
-              "type": "{{tipoApp}}",
-              "name": "Hollow Knight Official Soundtrack",
-              "steam_appid": 1234,
-              "is_free": false,
-              "short_description": "Trilha sonora",
-              "developers": ["Team Cherry"],
-              "publishers": ["Team Cherry"]
+            {
+              "1234": {
+                "success": true,
+                "data": {
+                  "type": "{{tipoApp}}",
+                  "name": "Hollow Knight Official Soundtrack",
+                  "steam_appid": 1234,
+                  "is_free": false,
+                  "short_description": "Trilha sonora",
+                  "developers": ["Team Cherry"],
+                  "publishers": ["Team Cherry"]
+                }
+              }
             }
-          }
-        }
-        """;
+            """;
 
         var service = CriarServicoComPayload(payloadJson);
 
@@ -146,18 +152,18 @@ public class SteamStoreServiceTests
     public async Task BuscarJogosAsync_DescartaTrilhasSonorasDlcsEPacotes()
     {
         const string payloadJson = """
-        {
-          "total": 5,
-          "items": [
-            { "type": "app", "id": 367520, "name": "Hollow Knight" },
-            { "type": "app", "id": 1, "name": "Hollow Knight - Official Soundtrack" },
-            { "type": "app", "id": 2, "name": "Hollow Knight OST" },
-            { "type": "app", "id": 3, "name": "Some Game - Season Pass" },
-            { "type": "sub", "id": 4, "name": "Hollow Knight Bundle" },
-            { "type": "app", "id": 5, "name": "Ghost of Tsushima" }
-          ]
-        }
-        """;
+            {
+              "total": 5,
+              "items": [
+                { "type": "app", "id": 367520, "name": "Hollow Knight" },
+                { "type": "app", "id": 1, "name": "Hollow Knight - Official Soundtrack" },
+                { "type": "app", "id": 2, "name": "Hollow Knight OST" },
+                { "type": "app", "id": 3, "name": "Some Game - Season Pass" },
+                { "type": "sub", "id": 4, "name": "Hollow Knight Bundle" },
+                { "type": "app", "id": 5, "name": "Ghost of Tsushima" }
+              ]
+            }
+            """;
 
         var service = CriarServicoComPayload(payloadJson);
 
@@ -182,7 +188,9 @@ public class SteamStoreServiceTests
     [Fact]
     public async Task ObterTipoAppAsync_RetornaTipoInformadoPelaSteam()
     {
-        var service = CriarServicoComPayload("""{"598190":{"success":true,"data":{"type":"music","name":"Hollow Knight - Official Soundtrack"}}}""");
+        var service = CriarServicoComPayload(
+            """{"598190":{"success":true,"data":{"type":"music","name":"Hollow Knight - Official Soundtrack"}}}"""
+        );
 
         Assert.Equal("music", await service.ObterTipoAppAsync(598190));
     }

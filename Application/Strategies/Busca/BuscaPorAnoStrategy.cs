@@ -10,15 +10,21 @@ public class BuscaPorAnoStrategy : EstrategiaBuscaCatalogo
 
     public override void ValidarBusca(string jogoBuscado)
     {
-        if (string.IsNullOrWhiteSpace(jogoBuscado) || !int.TryParse(jogoBuscado.Trim(), out var ano))
+        if (
+            string.IsNullOrWhiteSpace(jogoBuscado) || !int.TryParse(jogoBuscado.Trim(), out var ano)
+        )
         {
-            throw new ValidationException("Para busca por ano, informe um ano numérico válido de 4 dígitos (ex.: 2015).");
+            throw new ValidationException(
+                "Para busca por ano, informe um ano numérico válido de 4 dígitos (ex.: 2015)."
+            );
         }
 
         var anoMaximo = DateTime.UtcNow.Year + 5;
         if (ano < 1970 || ano > anoMaximo)
         {
-            throw new ValidationException($"O ano de lançamento deve estar entre 1970 e {anoMaximo}.");
+            throw new ValidationException(
+                $"O ano de lançamento deve estar entre 1970 e {anoMaximo}."
+            );
         }
     }
 

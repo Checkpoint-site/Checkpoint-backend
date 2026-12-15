@@ -5,14 +5,15 @@ namespace Application.Utils;
 
 public static class StatusJornadaHelper
 {
-    public static string? ParaSlug(StatusJornada? status) => status switch
-    {
-        StatusJornada.Zerado => "zerado",
-        StatusJornada.Jogando => "jogando",
-        StatusJornada.QueroJogar => "quero_jogar",
-        StatusJornada.Abandonado => "abandonado",
-        _ => null
-    };
+    public static string? ParaSlug(StatusJornada? status) =>
+        status switch
+        {
+            StatusJornada.Zerado => "zerado",
+            StatusJornada.Jogando => "jogando",
+            StatusJornada.QueroJogar => "quero_jogar",
+            StatusJornada.Abandonado => "abandonado",
+            _ => null,
+        };
 
     public static StatusJornada? ConverterSlugOpcional(string? slug)
     {
@@ -27,7 +28,9 @@ public static class StatusJornadaHelper
             "jogando" => StatusJornada.Jogando,
             "quero_jogar" or "quero-jogar" or "querojogar" => StatusJornada.QueroJogar,
             "abandonado" or "pausado" => StatusJornada.Abandonado,
-            _ => throw new ValidationException($"Status de jornada '{slug}' é inválido. Valores aceitos: zerado, jogando, quero_jogar, abandonado.")
+            _ => throw new ValidationException(
+                $"Status de jornada '{slug}' é inválido. Valores aceitos: zerado, jogando, quero_jogar, abandonado."
+            ),
         };
     }
 }

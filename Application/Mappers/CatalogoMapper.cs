@@ -13,7 +13,8 @@ public static class CatalogoMapper
         ItemDestaqueSteamDto item,
         double pontuacaoCuradoria,
         JogoCatalogoRespostDto? jogoLocal = null,
-        JogoLoggerRespostDto? logger = null)
+        JogoLoggerRespostDto? logger = null
+    )
     {
         var media = logger is not null
             ? ContextoCuradoria.CalcularMediaFogueiras(logger)
@@ -39,7 +40,7 @@ public static class CatalogoMapper
             PercentualDesconto = item.PercentualDesconto,
             PontuacaoCuradoria = Math.Round(pontuacaoCuradoria, 2),
             MediaFogueiras = Math.Round(media, 2),
-            TotalAvaliacoes = totalAvaliacoes
+            TotalAvaliacoes = totalAvaliacoes,
         };
     }
 
@@ -48,7 +49,8 @@ public static class CatalogoMapper
         double pontuacaoCuradoria = 0.0,
         double mediaFogueiras = 0.0,
         OfertaJogoSteamDto? oferta = null,
-        int? totalAvaliacoesOverride = null)
+        int? totalAvaliacoesOverride = null
+    )
     {
         var mediaFinal = mediaFogueiras > 0 ? mediaFogueiras : jogo.MediaFogueiras;
         var totalFinal = totalAvaliacoesOverride ?? jogo.TotalAvaliacoes;
@@ -72,13 +74,18 @@ public static class CatalogoMapper
             PontuacaoCuradoria = Math.Round(pontuacaoCuradoria, 2),
             MediaFogueiras = Math.Round(mediaFinal, 2),
             TotalAvaliacoes = totalFinal,
-            Generos = jogo.Generos.Select(g => g.ToString()).ToList()
+            Generos = jogo.Generos.Select(g => g.ToString()).ToList(),
         };
     }
 
     public static JogoResumoResponseDto ToResumoResponse(JogoCuradoResultado resultado)
     {
-        return ToResumoResponse(resultado.Jogo, resultado.PontuacaoCuradoria, resultado.MediaFogueiras, resultado.Oferta);
+        return ToResumoResponse(
+            resultado.Jogo,
+            resultado.PontuacaoCuradoria,
+            resultado.MediaFogueiras,
+            resultado.Oferta
+        );
     }
 
     public static JogoDetalhesResponseDto ToDetalhesResponse(
@@ -86,7 +93,8 @@ public static class CatalogoMapper
         JogoLoggerRespostDto? logger,
         OfertaJogoSteamDto? oferta = null,
         IReadOnlyList<FaixaDistribuicaoFogueirasDto>? distribuicao = null,
-        IReadOnlyList<JogoResumoResponseDto>? relacionados = null)
+        IReadOnlyList<JogoResumoResponseDto>? relacionados = null
+    )
     {
         var mediaFogueiras = logger is not null
             ? ContextoCuradoria.CalcularMediaFogueiras(logger)
@@ -94,7 +102,9 @@ public static class CatalogoMapper
 
         var totalAvaliacoes = logger is { TotalAvaliacoes: > 0 }
             ? (int)logger.TotalAvaliacoes
-            : (jogo.TotalAvaliacoes > 0 ? jogo.TotalAvaliacoes : (int)(logger?.PresencaPost ?? 0UL));
+            : (
+                jogo.TotalAvaliacoes > 0 ? jogo.TotalAvaliacoes : (int)(logger?.PresencaPost ?? 0UL)
+            );
 
         var metricas = new JogoMetricasLoggerResponseDto
         {
@@ -105,7 +115,7 @@ public static class CatalogoMapper
             PresencaPretendeJogar = logger?.PresencaPretendeJogar ?? 0UL,
             SomaFogueiras = logger?.SomaFogueiras ?? 0.0,
             TotalAvaliacoes = logger?.TotalAvaliacoes ?? (ulong)Math.Max(0, totalAvaliacoes),
-            MediaFogueiras = mediaFogueiras
+            MediaFogueiras = mediaFogueiras,
         };
 
         var faixas = (distribuicao ?? CriarDistribuicaoVazia())
@@ -113,7 +123,7 @@ public static class CatalogoMapper
             {
                 Estrelas = f.Estrelas,
                 Quantidade = f.Quantidade,
-                Percentual = f.Percentual
+                Percentual = f.Percentual,
             })
             .ToList();
 
@@ -141,7 +151,7 @@ public static class CatalogoMapper
             TotalAvaliacoes = totalAvaliacoes,
             DistribuicaoFogueiras = faixas,
             JogosRelacionados = relacionados ?? [],
-            EngajamentoComunidade = metricas
+            EngajamentoComunidade = metricas,
         };
     }
 
@@ -151,7 +161,7 @@ public static class CatalogoMapper
             {
                 Estrelas = estrelas,
                 Quantidade = 0,
-                Percentual = 0
+                Percentual = 0,
             })
             .ToList();
 }

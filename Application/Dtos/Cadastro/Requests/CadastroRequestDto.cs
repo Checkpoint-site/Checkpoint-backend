@@ -18,7 +18,10 @@ public record CadastroRequestDto
     public required string Senha { get; init; }
 
     [Required(ErrorMessage = "O código de verificação é obrigatório.")]
-    [RegularExpression(@"^\d{6}$", ErrorMessage = "O código de verificação deve conter exatamente 6 dígitos numéricos.")]
+    [RegularExpression(
+        @"^\d{6}$",
+        ErrorMessage = "O código de verificação deve conter exatamente 6 dígitos numéricos."
+    )]
     public required string Codigo { get; init; }
 
     [MaxLength(5_000_000, ErrorMessage = "A foto de perfil excede o tamanho máximo permitido.")]

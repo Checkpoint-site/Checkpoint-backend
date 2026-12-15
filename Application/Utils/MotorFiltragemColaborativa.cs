@@ -33,9 +33,11 @@ public sealed class MotorFiltragemColaborativa
             var mediaNotas = PesoInteracaoUtil.CalcularMediaNotas(lista);
             var pesos = new Dictionary<int, double>();
 
-            foreach (var interacao in lista
-                .OrderByDescending(i => i.DataAtualizacao)
-                .Take(MaximoJogosPorUsuarioNaCoocorrencia))
+            foreach (
+                var interacao in lista
+                    .OrderByDescending(i => i.DataAtualizacao)
+                    .Take(MaximoJogosPorUsuarioNaCoocorrencia)
+            )
             {
                 var peso = PesoInteracaoUtil.Calcular(interacao, mediaNotas);
                 if (Math.Abs(peso) < 0.01)
@@ -74,7 +76,9 @@ public sealed class MotorFiltragemColaborativa
 
     public IReadOnlyDictionary<int, double> ObterPesosUsuario(int idUsuario)
     {
-        return _pesosPorUsuario.TryGetValue(idUsuario, out var pesos) ? pesos : new Dictionary<int, double>();
+        return _pesosPorUsuario.TryGetValue(idUsuario, out var pesos)
+            ? pesos
+            : new Dictionary<int, double>();
     }
 
     public record JogoSimilar(int IdJogo, double Similaridade, int UsuariosEmComum);
@@ -132,7 +136,8 @@ public sealed class MotorFiltragemColaborativa
     public IReadOnlyList<JogoRecomendado> RecomendarParaUsuario(
         IReadOnlyDictionary<int, double> pesosUsuario,
         int limite,
-        int vizinhosPorJogo = 40)
+        int vizinhosPorJogo = 40
+    )
     {
         var jaConhecidos = pesosUsuario.Keys.ToHashSet();
         var pontuacoes = new Dictionary<int, double>();
@@ -148,9 +153,13 @@ public sealed class MotorFiltragemColaborativa
                 }
 
                 var contribuicao = similar.Similaridade * pesoUsuario;
-                pontuacoes[similar.IdJogo] = pontuacoes.GetValueOrDefault(similar.IdJogo) + contribuicao;
+                pontuacoes[similar.IdJogo] =
+                    pontuacoes.GetValueOrDefault(similar.IdJogo) + contribuicao;
 
-                if (!melhorContribuicao.TryGetValue(similar.IdJogo, out var atual) || contribuicao > atual.Valor)
+                if (
+                    !melhorContribuicao.TryGetValue(similar.IdJogo, out var atual)
+                    || contribuicao > atual.Valor
+                )
                 {
                     melhorContribuicao[similar.IdJogo] = (idJogoCurtido, contribuicao);
                 }
@@ -162,7 +171,11 @@ public sealed class MotorFiltragemColaborativa
             .OrderByDescending(kv => kv.Value)
             .ThenBy(kv => kv.Key)
             .Take(limite)
-            .Select(kv => new JogoRecomendado(kv.Key, kv.Value, melhorContribuicao[kv.Key].IdJogoMotivo))
+            .Select(kv => new JogoRecomendado(
+                kv.Key,
+                kv.Value,
+                melhorContribuicao[kv.Key].IdJogoMotivo
+            ))
             .ToList();
     }
 
@@ -170,7 +183,8 @@ public sealed class MotorFiltragemColaborativa
         int IdUsuario,
         int Percentual,
         IReadOnlyList<int> IdsJogosEmComum,
-        int TotalJogosEmComum);
+        int TotalJogosEmComum
+    );
 
     /// <summary>
     /// Compatibilidade de gosto entre dois jogadores (0 a 100).
@@ -181,7 +195,8 @@ public sealed class MotorFiltragemColaborativa
     public static ResultadoCompatibilidade CalcularCompatibilidade(
         int idOutroUsuario,
         IReadOnlyDictionary<int, double> pesosA,
-        IReadOnlyDictionary<int, double> pesosB)
+        IReadOnlyDictionary<int, double> pesosB
+    )
     {
         var emComum = pesosA.Keys.Where(pesosB.ContainsKey).ToList();
         if (emComum.Count == 0)
@@ -189,7 +204,9 @@ public sealed class MotorFiltragemColaborativa
             return new ResultadoCompatibilidade(idOutroUsuario, 0, [], 0);
         }
 
-        double produto = 0.0, normaA = 0.0, normaB = 0.0;
+        double produto = 0.0,
+            normaA = 0.0,
+            normaB = 0.0;
         foreach (var idJogo in emComum)
         {
             var a = pesosA[idJogo];
@@ -206,7 +223,8 @@ public sealed class MotorFiltragemColaborativa
         var jaccard = uniao > 0 ? (double)emComum.Count / uniao : 0.0;
         var sobreposicao = Math.Min(1.0, jaccard * 2.0);
 
-        var percentual = (int)Math.Round(((concordancia * confianca * 0.85) + (sobreposicao * 0.15)) * 100.0);
+        var percentual = (int)
+            Math.Round(((concordancia * confianca * 0.85) + (sobreposicao * 0.15)) * 100.0);
 
         var jogosOrdenados = emComum
             .Where(id => pesosA[id] > 0 && pesosB[id] > 0)
@@ -214,7 +232,12 @@ public sealed class MotorFiltragemColaborativa
             .Concat(emComum.Where(id => pesosA[id] <= 0 || pesosB[id] <= 0))
             .ToList();
 
-        return new ResultadoCompatibilidade(idOutroUsuario, Math.Clamp(percentual, 0, 100), jogosOrdenados, emComum.Count);
+        return new ResultadoCompatibilidade(
+            idOutroUsuario,
+            Math.Clamp(percentual, 0, 100),
+            jogosOrdenados,
+            emComum.Count
+        );
     }
 
     /// <summary>Jogadores com gosto parecido: só avalia quem tem pelo menos um jogo em comum (índice invertido).</summary>
@@ -223,7 +246,8 @@ public sealed class MotorFiltragemColaborativa
         IReadOnlyDictionary<int, double> pesosUsuario,
         IReadOnlySet<int> idsIgnorados,
         int limite,
-        int percentualMinimo)
+        int percentualMinimo
+    )
     {
         var candidatos = new HashSet<int>();
         foreach (var idJogo in pesosUsuario.Keys)

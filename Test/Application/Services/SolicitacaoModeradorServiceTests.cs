@@ -24,27 +24,36 @@ public class SolicitacaoModeradorServiceTests
             Task.FromResult(Posts.FirstOrDefault(p => p.IdPost == idPost));
 
         public Task<bool> ExisteSolicitacaoAbertaAsync(int idUsuarioSolicitante) =>
-            Task.FromResult(Solicitacoes.Any(s =>
-                s.IdUsuarioSolicitante == idUsuarioSolicitante &&
-                RegrasModeracaoUtil.SolicitacaoEstaAberta(s.Status)));
+            Task.FromResult(
+                Solicitacoes.Any(s =>
+                    s.IdUsuarioSolicitante == idUsuarioSolicitante
+                    && RegrasModeracaoUtil.SolicitacaoEstaAberta(s.Status)
+                )
+            );
 
         public Task<SolicitacaoModerador?> ObterPorIdAsync(int idSolicitacao) =>
             Task.FromResult(Solicitacoes.FirstOrDefault(s => s.Id == idSolicitacao));
 
         public Task<SolicitacaoModerador?> ObterUltimaPorUsuarioAsync(int idUsuarioSolicitante) =>
-            Task.FromResult(Solicitacoes
-                .Where(s => s.IdUsuarioSolicitante == idUsuarioSolicitante)
-                .OrderByDescending(s => s.DataCriacao)
-                .FirstOrDefault());
+            Task.FromResult(
+                Solicitacoes
+                    .Where(s => s.IdUsuarioSolicitante == idUsuarioSolicitante)
+                    .OrderByDescending(s => s.DataCriacao)
+                    .FirstOrDefault()
+            );
 
-        public Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(StatusSolicitacaoModerador? status = null)
+        public Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(
+            StatusSolicitacaoModerador? status = null
+        )
         {
             IEnumerable<SolicitacaoModerador> query = Solicitacoes;
             query = status.HasValue
                 ? query.Where(s => s.Status == status.Value)
                 : query.Where(s => RegrasModeracaoUtil.SolicitacaoEstaAberta(s.Status));
 
-            return Task.FromResult<IReadOnlyList<SolicitacaoModerador>>([.. query.OrderBy(s => s.DataCriacao)]);
+            return Task.FromResult<IReadOnlyList<SolicitacaoModerador>>([
+                .. query.OrderBy(s => s.DataCriacao),
+            ]);
         }
 
         public Task<SolicitacaoModerador> CriarAsync(SolicitacaoModerador solicitacao)
@@ -57,14 +66,15 @@ public class SolicitacaoModeradorServiceTests
         public Task SalvarAlteracoesAsync() => Task.CompletedTask;
     }
 
-    private static Usuario CriarUsuario(int id, string nome, TipoPerfilUsuario perfil) => new()
-    {
-        Id = id,
-        Nome = nome,
-        Email = $"{nome.ToLowerInvariant().Replace(" ", "")}@checkpoint.com",
-        Senha = "hash",
-        TipoPerfil = perfil
-    };
+    private static Usuario CriarUsuario(int id, string nome, TipoPerfilUsuario perfil) =>
+        new()
+        {
+            Id = id,
+            Nome = nome,
+            Email = $"{nome.ToLowerInvariant().Replace(" ", "")}@checkpoint.com",
+            Senha = "hash",
+            TipoPerfil = perfil,
+        };
 
     [Fact]
     public async Task AprovarAsync_AdminAprovaComUmaAprovacao_PromoveUsuarioImediatamente()
@@ -75,10 +85,13 @@ public class SolicitacaoModeradorServiceTests
         repo.Usuarios.AddRange([regular, admin]);
 
         var service = new SolicitacaoModeradorService(repo);
-        var criada = await service.SolicitarAsync(regular.Id, new CriarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Quero ajudar a moderar reviews da comunidade."
-        });
+        var criada = await service.SolicitarAsync(
+            regular.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Quero ajudar a moderar reviews da comunidade.",
+            }
+        );
 
         var aprovada = await service.AprovarAsync(criada.Id, admin.Id);
 
@@ -97,16 +110,21 @@ public class SolicitacaoModeradorServiceTests
         repo.Usuarios.AddRange([regular, mod1, mod2]);
 
         var service = new SolicitacaoModeradorService(repo);
-        var criada = await service.SolicitarAsync(regular.Id, new CriarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Ativo há meses na comunidade e quero ajudar."
-        });
+        var criada = await service.SolicitarAsync(
+            regular.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Ativo há meses na comunidade e quero ajudar.",
+            }
+        );
 
         var primeira = await service.AprovarAsync(criada.Id, mod1.Id);
         Assert.Equal("AguardandoSegundaAprovacao", primeira.Status);
         Assert.Equal(TipoPerfilUsuario.Regular, regular.TipoPerfil);
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.AprovarAsync(criada.Id, mod1.Id));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.AprovarAsync(criada.Id, mod1.Id)
+        );
 
         var segunda = await service.AprovarAsync(criada.Id, mod2.Id);
         Assert.Equal("Aprovada", segunda.Status);
@@ -124,22 +142,33 @@ public class SolicitacaoModeradorServiceTests
         repo.Usuarios.AddRange([regular, moderador]);
 
         var service = new SolicitacaoModeradorService(repo);
-        await service.SolicitarAsync(regular.Id, new CriarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Quero colaborar com a moderação do catálogo."
-        });
+        await service.SolicitarAsync(
+            regular.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Quero colaborar com a moderação do catálogo.",
+            }
+        );
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            service.SolicitarAsync(regular.Id, new CriarSolicitacaoModeradorRequestDto
-            {
-                Motivo = "Segunda tentativa duplicada de solicitação."
-            }));
+            service.SolicitarAsync(
+                regular.Id,
+                new CriarSolicitacaoModeradorRequestDto
+                {
+                    Motivo = "Segunda tentativa duplicada de solicitação.",
+                }
+            )
+        );
 
         await Assert.ThrowsAsync<ConflictException>(() =>
-            service.SolicitarAsync(moderador.Id, new CriarSolicitacaoModeradorRequestDto
-            {
-                Motivo = "Moderador tentando pedir de novo."
-            }));
+            service.SolicitarAsync(
+                moderador.Id,
+                new CriarSolicitacaoModeradorRequestDto
+                {
+                    Motivo = "Moderador tentando pedir de novo.",
+                }
+            )
+        );
     }
 
     [Fact]
@@ -153,26 +182,38 @@ public class SolicitacaoModeradorServiceTests
 
         var service = new SolicitacaoModeradorService(repo);
 
-        var sol1 = await service.SolicitarAsync(regular1.Id, new CriarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Quero ajudar a revisar denúncias de spoilers."
-        });
+        var sol1 = await service.SolicitarAsync(
+            regular1.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Quero ajudar a revisar denúncias de spoilers.",
+            }
+        );
 
-        var recusada = await service.RecusarAsync(sol1.Id, mod.Id, new RecusarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Conta ainda muito recente na plataforma."
-        });
+        var recusada = await service.RecusarAsync(
+            sol1.Id,
+            mod.Id,
+            new RecusarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Conta ainda muito recente na plataforma.",
+            }
+        );
 
         Assert.Equal("Recusada", recusada.Status);
         Assert.Equal(mod.Id, recusada.IdAvaliadorRecusa);
         await Assert.ThrowsAsync<ValidationException>(() => service.AprovarAsync(sol1.Id, mod.Id));
 
-        var sol2 = await service.SolicitarAsync(regular2.Id, new CriarSolicitacaoModeradorRequestDto
-        {
-            Motivo = "Quero ajudar a cuidar das discussões."
-        });
+        var sol2 = await service.SolicitarAsync(
+            regular2.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Quero ajudar a cuidar das discussões.",
+            }
+        );
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.CancelarAsync(sol2.Id, regular1.Id));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            service.CancelarAsync(sol2.Id, regular1.Id)
+        );
 
         var cancelada = await service.CancelarAsync(sol2.Id, regular2.Id);
         Assert.Equal("Cancelada", cancelada.Status);
@@ -184,22 +225,29 @@ public class SolicitacaoModeradorServiceTests
         var repo = new FakeSolicitacaoModeradorRepository();
         var exModerador = CriarUsuario(1, "Bot", TipoPerfilUsuario.Regular);
         repo.Usuarios.Add(exModerador);
-        repo.Solicitacoes.Add(new SolicitacaoModerador
-        {
-            Id = 1,
-            IdUsuarioSolicitante = exModerador.Id,
-            UsuarioSolicitante = exModerador,
-            Motivo = "Pedido antigo aprovado",
-            Status = StatusSolicitacaoModerador.Aprovada
-        });
+        repo.Solicitacoes.Add(
+            new SolicitacaoModerador
+            {
+                Id = 1,
+                IdUsuarioSolicitante = exModerador.Id,
+                UsuarioSolicitante = exModerador,
+                Motivo = "Pedido antigo aprovado",
+                Status = StatusSolicitacaoModerador.Aprovada,
+            }
+        );
 
         var service = new SolicitacaoModeradorService(repo);
 
         var minha = await service.ObterMinhaSolicitacaoAsync(exModerador.Id);
         Assert.Equal("Revogada", minha!.Status);
 
-        var nova = await service.SolicitarAsync(exModerador.Id,
-            new CriarSolicitacaoModeradorRequestDto { Motivo = "Quero voltar a ajudar a comunidade" });
+        var nova = await service.SolicitarAsync(
+            exModerador.Id,
+            new CriarSolicitacaoModeradorRequestDto
+            {
+                Motivo = "Quero voltar a ajudar a comunidade",
+            }
+        );
         Assert.Equal("Pendente", nova.Status);
     }
 
@@ -209,16 +257,20 @@ public class SolicitacaoModeradorServiceTests
         var repo = new FakeSolicitacaoModeradorRepository();
         var moderador = CriarUsuario(1, "Mod", TipoPerfilUsuario.Moderador);
         repo.Usuarios.Add(moderador);
-        repo.Solicitacoes.Add(new SolicitacaoModerador
-        {
-            Id = 1,
-            IdUsuarioSolicitante = moderador.Id,
-            UsuarioSolicitante = moderador,
-            Motivo = "Pedido aprovado",
-            Status = StatusSolicitacaoModerador.Aprovada
-        });
+        repo.Solicitacoes.Add(
+            new SolicitacaoModerador
+            {
+                Id = 1,
+                IdUsuarioSolicitante = moderador.Id,
+                UsuarioSolicitante = moderador,
+                Motivo = "Pedido aprovado",
+                Status = StatusSolicitacaoModerador.Aprovada,
+            }
+        );
 
-        var minha = await new SolicitacaoModeradorService(repo).ObterMinhaSolicitacaoAsync(moderador.Id);
+        var minha = await new SolicitacaoModeradorService(repo).ObterMinhaSolicitacaoAsync(
+            moderador.Id
+        );
 
         Assert.Equal("Aprovada", minha!.Status);
     }

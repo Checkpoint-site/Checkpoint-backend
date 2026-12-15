@@ -9,5 +9,6 @@ public interface IEmailBanidoRepository
         int? idUsuarioBanido,
         int idAdmin,
         string motivo,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

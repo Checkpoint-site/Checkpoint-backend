@@ -11,5 +11,5 @@ public enum TipoAcaoModeracao
     UsuarioBanido = 7,
     ModeradorRebaixado = 8,
     DenunciaResolvida = 9,
-    DenunciaDescartada = 10
+    DenunciaDescartada = 10,
 }

@@ -12,18 +12,18 @@ public class UsuarioSeguidorConfiguration : IEntityTypeConfiguration<UsuarioSegu
 
         builder.HasKey(e => new { e.IdSeguidor, e.IdSeguido });
 
-        builder.Property(e => e.DataCriacao)
-            .IsRequired();
+        builder.Property(e => e.DataCriacao).IsRequired();
 
-        builder.HasIndex(e => e.IdSeguido)
-            .HasDatabaseName("IX_UsuariosSeguidores_IdSeguido");
+        builder.HasIndex(e => e.IdSeguido).HasDatabaseName("IX_UsuariosSeguidores_IdSeguido");
 
-        builder.HasOne<Usuario>()
+        builder
+            .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(e => e.IdSeguidor)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne<Usuario>()
+        builder
+            .HasOne<Usuario>()
             .WithMany()
             .HasForeignKey(e => e.IdSeguido)
             .OnDelete(DeleteBehavior.Restrict);

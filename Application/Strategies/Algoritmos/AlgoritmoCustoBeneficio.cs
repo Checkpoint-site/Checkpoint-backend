@@ -8,7 +8,11 @@ public class AlgoritmoCustoBeneficio : AlgoritmoCuradoriaCatalogo
     public override TipoAlgoritmoCuradoria TipoAlgoritmo => TipoAlgoritmoCuradoria.CustoBeneficio;
     public override string ChaveExibicao => "custo-beneficio";
 
-    public override double CalcularPontuacao(JogoCatalogoRespostDto jogo, double afinidadeBusca, ContextoCuradoria contexto)
+    public override double CalcularPontuacao(
+        JogoCatalogoRespostDto jogo,
+        double afinidadeBusca,
+        ContextoCuradoria contexto
+    )
     {
         var jogoLogger = contexto.ObterJogoLogger(jogo.IdJogo);
         var possuiAvaliacoesComunidade = ContextoCuradoria.CalcularMediaFogueiras(jogoLogger) > 0;
@@ -38,9 +42,6 @@ public class AlgoritmoCustoBeneficio : AlgoritmoCuradoriaCatalogo
             fatorEconomia = (oferta?.PercentualDesconto ?? 0) * 0.50;
         }
 
-        return (afinidadeBusca * 20.0)
-             + fatorEconomia
-             + (notaBase * 0.25)
-             + bonusFogueiras;
+        return (afinidadeBusca * 20.0) + fatorEconomia + (notaBase * 0.25) + bonusFogueiras;
     }
 }

@@ -11,9 +11,7 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
 {
     public async Task<bool> EmailExisteAsync(string email)
     {
-        return await context.Usuarios
-            .AsNoTracking()
-            .AnyAsync(u => u.Email == email);
+        return await context.Usuarios.AsNoTracking().AnyAsync(u => u.Email == email);
     }
 
     public async Task<CadastroRespostDto?> CadastroRepositoryAsync(CadastroCommandsDto command)
@@ -29,7 +27,8 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
             var temDataUrl = UsuarioPerfilRepository.TentarDecodificarDataUrl(
                 command.FotoPerfil,
                 out var bytesFoto,
-                out var contentTypeFoto);
+                out var contentTypeFoto
+            );
 
             var usuario = new Usuario
             {
@@ -38,7 +37,7 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
                 Senha = command.Senha,
                 TipoPerfil = command.TipoPerfil,
                 ContaDeletada = false,
-                FotoPerfil = temDataUrl ? null : command.FotoPerfil
+                FotoPerfil = temDataUrl ? null : command.FotoPerfil,
             };
 
             await context.Usuarios.AddAsync(usuario);
@@ -47,15 +46,20 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
             if (temDataUrl)
             {
                 var agora = DateTime.UtcNow;
-                await context.FotosPerfilUsuarios.AddAsync(new FotoPerfilUsuario
-                {
-                    IdUsuario = usuario.Id,
-                    Dados = bytesFoto,
-                    ContentType = contentTypeFoto,
-                    TamanhoBytes = bytesFoto.Length,
-                    DataAtualizacao = agora
-                });
-                usuario.FotoPerfil = UsuarioPerfilRepository.ConstruirRotaFotoPerfil(usuario.Id, agora);
+                await context.FotosPerfilUsuarios.AddAsync(
+                    new FotoPerfilUsuario
+                    {
+                        IdUsuario = usuario.Id,
+                        Dados = bytesFoto,
+                        ContentType = contentTypeFoto,
+                        TamanhoBytes = bytesFoto.Length,
+                        DataAtualizacao = agora,
+                    }
+                );
+                usuario.FotoPerfil = UsuarioPerfilRepository.ConstruirRotaFotoPerfil(
+                    usuario.Id,
+                    agora
+                );
                 await context.SaveChangesAsync();
             }
 
@@ -64,7 +68,7 @@ public class CadastroRepository(ApplicationDbContext context) : ICadastroReposit
                 Id = usuario.Id,
                 Nome = usuario.Nome,
                 Email = usuario.Email,
-                TipoPerfil = usuario.TipoPerfil
+                TipoPerfil = usuario.TipoPerfil,
             };
         }
         catch (DbUpdateException)

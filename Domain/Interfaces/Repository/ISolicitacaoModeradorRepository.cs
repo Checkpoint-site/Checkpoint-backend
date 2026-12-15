@@ -10,7 +10,9 @@ public interface ISolicitacaoModeradorRepository
     Task<bool> ExisteSolicitacaoAbertaAsync(int idUsuarioSolicitante);
     Task<SolicitacaoModerador?> ObterPorIdAsync(int idSolicitacao);
     Task<SolicitacaoModerador?> ObterUltimaPorUsuarioAsync(int idUsuarioSolicitante);
-    Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(StatusSolicitacaoModerador? status = null);
+    Task<IReadOnlyList<SolicitacaoModerador>> ListarAsync(
+        StatusSolicitacaoModerador? status = null
+    );
     Task<SolicitacaoModerador> CriarAsync(SolicitacaoModerador solicitacao);
     Task SalvarAlteracoesAsync();
 }

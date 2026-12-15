@@ -39,7 +39,7 @@ public static class ProvedorFallbackSteam
         "strategy",
         "survival",
         "fantasy",
-        "knight"
+        "knight",
     ];
 
     private sealed record CandidatoBrutoSteam(
@@ -50,15 +50,20 @@ public static class ProvedorFallbackSteam
         int? PrecoOriginalCentavos,
         int? PrecoFinalCentavos,
         int PercentualDesconto,
-        double PesoFonte);
+        double PesoFonte
+    );
 
     public static async Task<IReadOnlyList<ItemPoolFallbackSteamDto>> ObterPoolAsync(
         ICatalogoRepository catalogoRepository,
         ISteamStoreService steamStoreService,
         ICatalogoCacheService cacheService,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        var emCache = await cacheService.ObterAsync<List<ItemPoolFallbackSteamDto>>(ChavePoolFallback, cancellationToken);
+        var emCache = await cacheService.ObterAsync<List<ItemPoolFallbackSteamDto>>(
+            ChavePoolFallback,
+            cancellationToken
+        );
         if (emCache is { Count: > 0 })
         {
             return emCache;
@@ -69,11 +74,19 @@ public static class ProvedorFallbackSteam
 
         try
         {
-            destaques = await cacheService.ObterAsync<DestaquesSteamDto>(ChaveDestaquesSteam, cancellationToken);
+            destaques = await cacheService.ObterAsync<DestaquesSteamDto>(
+                ChaveDestaquesSteam,
+                cancellationToken
+            );
             if (destaques is null)
             {
                 destaques = await steamStoreService.ObterDestaquesAsync(cancellationToken);
-                await cacheService.SalvarAsync(ChaveDestaquesSteam, destaques, TtlDestaques, cancellationToken);
+                await cacheService.SalvarAsync(
+                    ChaveDestaquesSteam,
+                    destaques,
+                    TtlDestaques,
+                    cancellationToken
+                );
             }
 
             RegistrarDestaques(candidatosPorAppId, destaques.MaisVendidos, pesoFonte: 1.0);
@@ -106,7 +119,10 @@ public static class ProvedorFallbackSteam
                 }
 
                 var peso = i < 2 ? 0.90 : 0.84;
-                var desconto = CalcularPercentualDesconto(item.PrecoOriginalCentavos, item.PrecoFinalCentavos);
+                var desconto = CalcularPercentualDesconto(
+                    item.PrecoOriginalCentavos,
+                    item.PrecoFinalCentavos
+                );
                 RegistrarCandidato(
                     candidatosPorAppId,
                     new CandidatoBrutoSteam(
@@ -117,7 +133,9 @@ public static class ProvedorFallbackSteam
                         item.PrecoOriginalCentavos,
                         item.PrecoFinalCentavos,
                         desconto,
-                        peso));
+                        peso
+                    )
+                );
             }
         }
 
@@ -131,13 +149,18 @@ public static class ProvedorFallbackSteam
             return [];
         }
 
-        var selecionados = candidatosPorAppId.Values
-            .OrderByDescending(c => c.PesoFonte * (0.70 + (Random.Shared.NextDouble() * 0.60)))
+        var selecionados = candidatosPorAppId
+            .Values.OrderByDescending(c =>
+                c.PesoFonte * (0.70 + (Random.Shared.NextDouble() * 0.60))
+            )
             .Take(MaximoCandidatosParaHidratar)
             .ToList();
 
         var idsSelecionados = selecionados.Select(c => c.SteamAppId).ToList();
-        var existentesNoBanco = await catalogoRepository.ObterPorSteamAppIdsAsync(idsSelecionados, cancellationToken);
+        var existentesNoBanco = await catalogoRepository.ObterPorSteamAppIdsAsync(
+            idsSelecionados,
+            cancellationToken
+        );
         var mapaExistentes = existentesNoBanco.ToDictionary(j => j.SteamAppId);
 
         var poolLancados = new List<ItemPoolFallbackSteamDto>();
@@ -149,12 +172,14 @@ public static class ProvedorFallbackSteam
             if (mapaExistentes.TryGetValue(candidato.SteamAppId, out var jogoBanco))
             {
                 var oferta = CriarOfertaDeCandidato(candidato);
-                poolLancados.Add(new ItemPoolFallbackSteamDto
-                {
-                    Jogo = jogoBanco,
-                    Oferta = oferta,
-                    PesoRelevanciaFonte = candidato.PesoFonte
-                });
+                poolLancados.Add(
+                    new ItemPoolFallbackSteamDto
+                    {
+                        Jogo = jogoBanco,
+                        Oferta = oferta,
+                        PesoRelevanciaFonte = candidato.PesoFonte,
+                    }
+                );
             }
         }
 
@@ -162,14 +187,20 @@ public static class ProvedorFallbackSteam
             .Where(c => !mapaExistentes.ContainsKey(c.SteamAppId))
             .ToList();
 
-        using var semaforo = new SemaphoreSlim(ConcorrenciaMaximaDetalhes, ConcorrenciaMaximaDetalhes);
+        using var semaforo = new SemaphoreSlim(
+            ConcorrenciaMaximaDetalhes,
+            ConcorrenciaMaximaDetalhes
+        );
         var tarefasDetalhes = paraHidratar
             .Select(async candidato =>
             {
                 await semaforo.WaitAsync(cancellationToken);
                 try
                 {
-                    var detalhes = await steamStoreService.ObterDetalhesJogoAsync(candidato.SteamAppId, cancellationToken);
+                    var detalhes = await steamStoreService.ObterDetalhesJogoAsync(
+                        candidato.SteamAppId,
+                        cancellationToken
+                    );
                     return (Candidato: candidato, Detalhes: detalhes);
                 }
                 catch (IntegrationException)
@@ -198,13 +229,14 @@ public static class ProvedorFallbackSteam
                 CatalogoService.ObterChaveOferta(detalhes.SteamAppId),
                 oferta,
                 TtlOfertaTemporaria,
-                cancellationToken);
+                cancellationToken
+            );
 
             var itemPool = new ItemPoolFallbackSteamDto
             {
                 Jogo = ConverterDetalhesSteamParaJogoDto(detalhes),
                 Oferta = oferta,
-                PesoRelevanciaFonte = candidato.PesoFonte
+                PesoRelevanciaFonte = candidato.PesoFonte,
             };
 
             if (detalhes.EmBreve)
@@ -233,38 +265,49 @@ public static class ProvedorFallbackSteam
                     CatalogoService.ObterChaveOferta(candidato.SteamAppId),
                     oferta,
                     TtlOfertaTemporaria,
-                    cancellationToken);
+                    cancellationToken
+                );
 
-                resultadoFinal.Add(new ItemPoolFallbackSteamDto
-                {
-                    Jogo = new JogoCatalogoRespostDto
+                resultadoFinal.Add(
+                    new ItemPoolFallbackSteamDto
                     {
-                        IdJogo = 0,
-                        SteamAppId = candidato.SteamAppId,
-                        Nome = candidato.Nome,
-                        Descricao = $"Explore {candidato.Nome} na Steam e registre sua jornada na Fogueira.",
-                        Imagem = candidato.ImagemCapaUrl,
-                        Desenvolvedora = "Steam",
-                        Publicadora = "Steam",
-                        Generos = [],
-                        Gratuito = candidato.Gratuito,
-                        EmBreve = false,
-                        SincronizadoEm = DateTime.UtcNow
-                    },
-                    Oferta = oferta,
-                    PesoRelevanciaFonte = candidato.PesoFonte * 0.85
-                });
+                        Jogo = new JogoCatalogoRespostDto
+                        {
+                            IdJogo = 0,
+                            SteamAppId = candidato.SteamAppId,
+                            Nome = candidato.Nome,
+                            Descricao =
+                                $"Explore {candidato.Nome} na Steam e registre sua jornada na Fogueira.",
+                            Imagem = candidato.ImagemCapaUrl,
+                            Desenvolvedora = "Steam",
+                            Publicadora = "Steam",
+                            Generos = [],
+                            Gratuito = candidato.Gratuito,
+                            EmBreve = false,
+                            SincronizadoEm = DateTime.UtcNow,
+                        },
+                        Oferta = oferta,
+                        PesoRelevanciaFonte = candidato.PesoFonte * 0.85,
+                    }
+                );
             }
         }
 
         if (resultadoFinal.Count < 4 && poolEmBreve.Count > 0)
         {
-            resultadoFinal.AddRange(poolEmBreve.Take(MinimoJogosHidratadosDesejado - resultadoFinal.Count));
+            resultadoFinal.AddRange(
+                poolEmBreve.Take(MinimoJogosHidratadosDesejado - resultadoFinal.Count)
+            );
         }
 
         if (resultadoFinal.Count > 0)
         {
-            await cacheService.SalvarAsync(ChavePoolFallback, resultadoFinal, TtlPoolFallback, cancellationToken);
+            await cacheService.SalvarAsync(
+                ChavePoolFallback,
+                resultadoFinal,
+                TtlPoolFallback,
+                cancellationToken
+            );
         }
 
         return resultadoFinal;
@@ -274,7 +317,8 @@ public static class ProvedorFallbackSteam
         IEnumerable<(JogoCatalogoRespostDto Jogo, double PesoRelevancia)> candidatos,
         AlgoritmoCuradoriaCatalogo algoritmo,
         ContextoCuradoria contexto,
-        Random? random = null)
+        Random? random = null
+    )
     {
         var rng = random ?? Random.Shared;
 
@@ -292,7 +336,11 @@ public static class ProvedorFallbackSteam
                     ? (int)logger.TotalAvaliacoes
                     : c.Jogo.TotalAvaliacoes;
 
-                var relevanciaBase = algoritmo.CalcularPontuacao(c.Jogo, c.PesoRelevancia, contexto);
+                var relevanciaBase = algoritmo.CalcularPontuacao(
+                    c.Jogo,
+                    c.PesoRelevancia,
+                    contexto
+                );
 
                 if (c.Jogo.NotaMetacritic is >= 80)
                 {
@@ -306,14 +354,18 @@ public static class ProvedorFallbackSteam
 
                 var multiplicadorAleatorio = 0.78 + (rng.NextDouble() * 0.44);
                 var jitterAditivo = rng.NextDouble() * 12.0;
-                var pontuacaoFinal = Math.Round((relevanciaBase * multiplicadorAleatorio) + jitterAditivo, 2);
+                var pontuacaoFinal = Math.Round(
+                    (relevanciaBase * multiplicadorAleatorio) + jitterAditivo,
+                    2
+                );
 
                 return CatalogoMapper.ToResumoResponse(
                     c.Jogo,
                     pontuacaoFinal,
                     mediaFogueiras,
                     oferta,
-                    totalAvaliacoes);
+                    totalAvaliacoes
+                );
             })
             .OrderByDescending(j => j.PontuacaoCuradoria)
             .ThenByDescending(j => j.NotaMetacritic ?? 0)
@@ -324,7 +376,8 @@ public static class ProvedorFallbackSteam
     private static async Task<IReadOnlyList<ItemBuscaSteamDto>> BuscarTermoSeguroAsync(
         ISteamStoreService steamStoreService,
         string termo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
@@ -339,7 +392,8 @@ public static class ProvedorFallbackSteam
     private static void RegistrarDestaques(
         Dictionary<int, CandidatoBrutoSteam> destino,
         IReadOnlyList<ItemDestaqueSteamDto> itens,
-        double pesoFonte)
+        double pesoFonte
+    )
     {
         foreach (var item in itens)
         {
@@ -358,15 +412,21 @@ public static class ProvedorFallbackSteam
                     item.PrecoOriginalCentavos,
                     item.PrecoFinalCentavos,
                     item.PercentualDesconto,
-                    pesoFonte));
+                    pesoFonte
+                )
+            );
         }
     }
 
     private static void RegistrarCandidato(
         Dictionary<int, CandidatoBrutoSteam> destino,
-        CandidatoBrutoSteam novo)
+        CandidatoBrutoSteam novo
+    )
     {
-        if (!destino.TryGetValue(novo.SteamAppId, out var existente) || novo.PesoFonte > existente.PesoFonte)
+        if (
+            !destino.TryGetValue(novo.SteamAppId, out var existente)
+            || novo.PesoFonte > existente.PesoFonte
+        )
         {
             destino[novo.SteamAppId] = novo;
         }
@@ -376,40 +436,45 @@ public static class ProvedorFallbackSteam
     {
         if (precoOriginal is > 0 && precoFinal is >= 0 && precoFinal < precoOriginal)
         {
-            return (int)Math.Round((1.0 - ((double)precoFinal.Value / precoOriginal.Value)) * 100.0);
+            return (int)
+                Math.Round((1.0 - ((double)precoFinal.Value / precoOriginal.Value)) * 100.0);
         }
 
         return 0;
     }
 
-    private static OfertaJogoSteamDto CriarOfertaDeCandidato(CandidatoBrutoSteam candidato) => new()
-    {
-        SteamAppId = candidato.SteamAppId,
-        Gratuito = candidato.Gratuito,
-        PrecoOriginalCentavos = candidato.PrecoOriginalCentavos,
-        PrecoFinalCentavos = candidato.PrecoFinalCentavos,
-        PercentualDesconto = candidato.PercentualDesconto,
-        ConsultadoEm = DateTime.UtcNow
-    };
+    private static OfertaJogoSteamDto CriarOfertaDeCandidato(CandidatoBrutoSteam candidato) =>
+        new()
+        {
+            SteamAppId = candidato.SteamAppId,
+            Gratuito = candidato.Gratuito,
+            PrecoOriginalCentavos = candidato.PrecoOriginalCentavos,
+            PrecoFinalCentavos = candidato.PrecoFinalCentavos,
+            PercentualDesconto = candidato.PercentualDesconto,
+            ConsultadoEm = DateTime.UtcNow,
+        };
 
-    private static JogoCatalogoRespostDto ConverterDetalhesSteamParaJogoDto(DetalhesJogoSteamDto detalhes) => new()
-    {
-        IdJogo = 0,
-        SteamAppId = detalhes.SteamAppId,
-        Nome = detalhes.Nome,
-        Descricao = detalhes.DescricaoCurta,
-        Imagem = detalhes.ImagemCapaUrl,
-        Desenvolvedora = detalhes.Desenvolvedora,
-        Publicadora = detalhes.Publicadora,
-        Generos = detalhes.Generos.Distinct().ToList(),
-        DataLancamentoTexto = detalhes.DataLancamentoTexto,
-        AnoLancamento = detalhes.AnoLancamento,
-        NotaMetacritic = detalhes.NotaMetacritic,
-        TotalRecomendacoes = detalhes.TotalRecomendacoes,
-        Gratuito = detalhes.Gratuito,
-        EmBreve = detalhes.EmBreve,
-        MediaFogueiras = 0.0,
-        TotalAvaliacoes = 0,
-        SincronizadoEm = DateTime.UtcNow
-    };
+    private static JogoCatalogoRespostDto ConverterDetalhesSteamParaJogoDto(
+        DetalhesJogoSteamDto detalhes
+    ) =>
+        new()
+        {
+            IdJogo = 0,
+            SteamAppId = detalhes.SteamAppId,
+            Nome = detalhes.Nome,
+            Descricao = detalhes.DescricaoCurta,
+            Imagem = detalhes.ImagemCapaUrl,
+            Desenvolvedora = detalhes.Desenvolvedora,
+            Publicadora = detalhes.Publicadora,
+            Generos = detalhes.Generos.Distinct().ToList(),
+            DataLancamentoTexto = detalhes.DataLancamentoTexto,
+            AnoLancamento = detalhes.AnoLancamento,
+            NotaMetacritic = detalhes.NotaMetacritic,
+            TotalRecomendacoes = detalhes.TotalRecomendacoes,
+            Gratuito = detalhes.Gratuito,
+            EmBreve = detalhes.EmBreve,
+            MediaFogueiras = 0.0,
+            TotalAvaliacoes = 0,
+            SincronizadoEm = DateTime.UtcNow,
+        };
 }

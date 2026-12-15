@@ -15,15 +15,14 @@ namespace Persistence.Migrations
                 table: "Posts",
                 type: "bit",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "TemSpoiler",
-                table: "Posts");
+            migrationBuilder.DropColumn(name: "TemSpoiler", table: "Posts");
         }
     }
 }

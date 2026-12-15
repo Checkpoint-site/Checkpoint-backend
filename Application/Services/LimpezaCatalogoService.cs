@@ -9,7 +9,8 @@ namespace Application.Services;
 
 public class LimpezaCatalogoService(
     ILimpezaCatalogoRepository repository,
-    ISteamClassificacaoAppService classificacaoAppService) : ILimpezaCatalogoService
+    ISteamClassificacaoAppService classificacaoAppService
+) : ILimpezaCatalogoService
 {
     public const string TipoJogo = "game";
     private const int TentativasPorApp = 3;
@@ -19,7 +20,8 @@ public class LimpezaCatalogoService(
 
     public async Task<RelatorioVerificacaoCatalogoResponseDto> VerificarAsync(
         VerificarCatalogoRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var naoJogos = new List<ItemNaoJogoResponseDto>();
         var falhas = new List<int>();
@@ -28,7 +30,11 @@ public class LimpezaCatalogoService(
 
         while (true)
         {
-            var lote = await repository.ListarLoteAsync(cursor, request.TamanhoLote, cancellationToken);
+            var lote = await repository.ListarLoteAsync(
+                cursor,
+                request.TamanhoLote,
+                cancellationToken
+            );
             if (lote.Count == 0)
             {
                 break;
@@ -44,7 +50,10 @@ public class LimpezaCatalogoService(
                 }
 
                 analisados++;
-                var (consultou, tipo) = await ConsultarTipoComRetentativasAsync(jogo.SteamAppId, cancellationToken);
+                var (consultou, tipo) = await ConsultarTipoComRetentativasAsync(
+                    jogo.SteamAppId,
+                    cancellationToken
+                );
 
                 if (!consultou)
                 {
@@ -52,21 +61,28 @@ public class LimpezaCatalogoService(
                 }
                 else if (tipo is not null && !EhJogo(tipo))
                 {
-                    naoJogos.Add(new ItemNaoJogoResponseDto
-                    {
-                        SteamAppId = jogo.SteamAppId,
-                        Nome = jogo.Nome,
-                        Tipo = tipo,
-                        PossuiVinculos = await repository.PossuiVinculosAsync(jogo.IdJogo, cancellationToken)
-                    });
+                    naoJogos.Add(
+                        new ItemNaoJogoResponseDto
+                        {
+                            SteamAppId = jogo.SteamAppId,
+                            Nome = jogo.Nome,
+                            Tipo = tipo,
+                            PossuiVinculos = await repository.PossuiVinculosAsync(
+                                jogo.IdJogo,
+                                cancellationToken
+                            ),
+                        }
+                    );
                 }
 
-                request.Progresso?.Report(new ProgressoVerificacaoCatalogoDto
-                {
-                    Analisados = analisados,
-                    NaoJogosEncontrados = naoJogos.Count,
-                    UltimoJogo = jogo.Nome
-                });
+                request.Progresso?.Report(
+                    new ProgressoVerificacaoCatalogoDto
+                    {
+                        Analisados = analisados,
+                        NaoJogosEncontrados = naoJogos.Count,
+                        UltimoJogo = jogo.Nome,
+                    }
+                );
             }
         }
 
@@ -74,13 +90,14 @@ public class LimpezaCatalogoService(
         {
             Analisados = analisados,
             NaoJogos = naoJogos,
-            FalhasConsulta = falhas
+            FalhasConsulta = falhas,
         };
     }
 
     public async Task<ResultadoRemocaoCatalogoResponseDto> RemoverNaoJogosAsync(
         IReadOnlyList<int> steamAppIds,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var removidos = new List<int>();
         var mantidos = new List<int>();
@@ -98,7 +115,10 @@ public class LimpezaCatalogoService(
             }
 
             // Nunca remove com base só na lista recebida: confirma o tipo na Steam de novo.
-            var (consultou, tipo) = await ConsultarTipoComRetentativasAsync(steamAppId, cancellationToken);
+            var (consultou, tipo) = await ConsultarTipoComRetentativasAsync(
+                steamAppId,
+                cancellationToken
+            );
             if (!consultou)
             {
                 falhas.Add(steamAppId);
@@ -111,7 +131,10 @@ public class LimpezaCatalogoService(
                 continue;
             }
 
-            var resultado = await repository.RemoverSeSemVinculosAsync(jogo.IdJogo, cancellationToken);
+            var resultado = await repository.RemoverSeSemVinculosAsync(
+                jogo.IdJogo,
+                cancellationToken
+            );
             switch (resultado)
             {
                 case ResultadoRemocaoJogo.Removido:
@@ -132,21 +155,26 @@ public class LimpezaCatalogoService(
             MantidosPorVinculos = mantidos,
             IgnoradosPorSerJogo = ignorados,
             NaoEncontrados = naoEncontrados,
-            FalhasConsulta = falhas
+            FalhasConsulta = falhas,
         };
     }
 
-    private static bool EhJogo(string tipo) => tipo.Equals(TipoJogo, StringComparison.OrdinalIgnoreCase);
+    private static bool EhJogo(string tipo) =>
+        tipo.Equals(TipoJogo, StringComparison.OrdinalIgnoreCase);
 
     private async Task<(bool Consultou, string? Tipo)> ConsultarTipoComRetentativasAsync(
         int steamAppId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         for (var tentativa = 1; tentativa <= TentativasPorApp; tentativa++)
         {
             try
             {
-                return (true, await classificacaoAppService.ObterTipoAppAsync(steamAppId, cancellationToken));
+                return (
+                    true,
+                    await classificacaoAppService.ObterTipoAppAsync(steamAppId, cancellationToken)
+                );
             }
             catch (IntegrationException) when (tentativa < TentativasPorApp)
             {

@@ -5,10 +5,13 @@ using Domain.Exceptions.Common;
 
 namespace Application.Factories;
 
-public class AlgoritmoCuradoriaFactory(IEnumerable<AlgoritmoCuradoriaCatalogo> algoritmos) : IAlgoritmoCuradoriaFactory
+public class AlgoritmoCuradoriaFactory(IEnumerable<AlgoritmoCuradoriaCatalogo> algoritmos)
+    : IAlgoritmoCuradoriaFactory
 {
-    private readonly IReadOnlyDictionary<TipoAlgoritmoCuradoria, AlgoritmoCuradoriaCatalogo> _algoritmos =
-        algoritmos.ToDictionary(a => a.TipoAlgoritmo);
+    private readonly IReadOnlyDictionary<
+        TipoAlgoritmoCuradoria,
+        AlgoritmoCuradoriaCatalogo
+    > _algoritmos = algoritmos.ToDictionary(a => a.TipoAlgoritmo);
 
     public AlgoritmoCuradoriaCatalogo Criar(TipoAlgoritmoCuradoria algoritmo)
     {
@@ -29,13 +32,20 @@ public class AlgoritmoCuradoriaFactory(IEnumerable<AlgoritmoCuradoriaCatalogo> a
 
         var normalizado = algoritmo.Trim().Replace("-", string.Empty).Replace("_", string.Empty);
 
-        if (Enum.TryParse<TipoAlgoritmoCuradoria>(normalizado, ignoreCase: true, out var algoritmoEnum)
-            && Enum.IsDefined(algoritmoEnum))
+        if (
+            Enum.TryParse<TipoAlgoritmoCuradoria>(
+                normalizado,
+                ignoreCase: true,
+                out var algoritmoEnum
+            ) && Enum.IsDefined(algoritmoEnum)
+        )
         {
             return Criar(algoritmoEnum);
         }
 
         var disponiveis = string.Join(", ", _algoritmos.Values.Select(a => a.ChaveExibicao));
-        throw new ValidationException($"Algoritmo '{algoritmo}' inválido. Valores aceitos: {disponiveis}.");
+        throw new ValidationException(
+            $"Algoritmo '{algoritmo}' inválido. Valores aceitos: {disponiveis}."
+        );
     }
 }

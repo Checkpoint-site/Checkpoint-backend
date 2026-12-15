@@ -6,5 +6,5 @@ public enum CategoriaDenuncia
     OfensivoOuAssedio = 2,
     SpoilerSemAviso = 3,
     ConteudoImproprio = 4,
-    Outro = 5
+    Outro = 5,
 }

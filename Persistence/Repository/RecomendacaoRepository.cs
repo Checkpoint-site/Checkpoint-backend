@@ -8,17 +8,25 @@ namespace Persistence.Repository;
 
 public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendacaoRepository
 {
-    public async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesAsync(
+        CancellationToken cancellationToken = default
+    )
     {
         return await ListarInteracoesInternoAsync(idUsuario: null, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesUsuarioAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    )
     {
         return await ListarInteracoesInternoAsync(idUsuario, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<EventoEngajamentoJogoRespostDto>> ListarEventosRecentesAsync(DateTime desdeUtc, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<EventoEngajamentoJogoRespostDto>> ListarEventosRecentesAsync(
+        DateTime desdeUtc,
+        CancellationToken cancellationToken = default
+    )
     {
         var reviews = await (
             from post in context.Posts.AsNoTracking()
@@ -29,14 +37,19 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
                 IdJogo = post.IdJogo,
                 Tipo = TipoEventoEngajamento.Review,
                 DataEvento = post.DataCriacao,
-                Nota = post.Fogueiras
-            })
-            .ToListAsync(cancellationToken);
+                Nota = post.Fogueiras,
+            }
+        ).ToListAsync(cancellationToken);
 
-        var registros = await context.RegistrosDiario
-            .AsNoTracking()
+        var registros = await context
+            .RegistrosDiario.AsNoTracking()
             .Where(r => r.DataAtualizacao >= desdeUtc)
-            .Select(r => new { r.IdJogo, r.Status, r.DataAtualizacao })
+            .Select(r => new
+            {
+                r.IdJogo,
+                r.Status,
+                r.DataAtualizacao,
+            })
             .ToListAsync(cancellationToken);
 
         var curtidas = await (
@@ -47,9 +60,9 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
             {
                 IdJogo = post.IdJogo,
                 Tipo = TipoEventoEngajamento.CurtidaReview,
-                DataEvento = curtida.DataCriacao
-            })
-            .ToListAsync(cancellationToken);
+                DataEvento = curtida.DataCriacao,
+            }
+        ).ToListAsync(cancellationToken);
 
         var eventosRegistro = registros.Select(r => new EventoEngajamentoJogoRespostDto
         {
@@ -58,24 +71,30 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
             {
                 StatusJornada.Zerado => TipoEventoEngajamento.Zerado,
                 StatusJornada.Abandonado => TipoEventoEngajamento.Abandonado,
-                _ => TipoEventoEngajamento.RegistroDiario
+                _ => TipoEventoEngajamento.RegistroDiario,
             },
-            DataEvento = r.DataAtualizacao
+            DataEvento = r.DataAtualizacao,
         });
 
         return [.. reviews, .. eventosRegistro, .. curtidas];
     }
 
-    public async Task<IReadOnlyList<int>> ListarIdsSeguindoAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<int>> ListarIdsSeguindoAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.UsuariosSeguidores
-            .AsNoTracking()
+        return await context
+            .UsuariosSeguidores.AsNoTracking()
             .Where(r => r.IdSeguidor == idUsuario)
             .Select(r => r.IdSeguido)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<UsuarioResumoRecomendacaoRespostDto>> ObterUsuariosPorIdsAsync(IEnumerable<int> idsUsuarios, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<UsuarioResumoRecomendacaoRespostDto>> ObterUsuariosPorIdsAsync(
+        IEnumerable<int> idsUsuarios,
+        CancellationToken cancellationToken = default
+    )
     {
         var ids = idsUsuarios.Distinct().ToList();
         if (ids.Count == 0)
@@ -83,36 +102,39 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
             return [];
         }
 
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => ids.Contains(u.Id) && !u.ContaDeletada)
             .Select(u => new UsuarioResumoRecomendacaoRespostDto
             {
                 IdUsuario = u.Id,
                 CodigoPublico = u.CodigoPublico,
                 Nome = u.Nome,
-                FotoPerfil = u.FotoPerfil
+                FotoPerfil = u.FotoPerfil,
             })
             .ToListAsync(cancellationToken);
     }
 
-    private async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesInternoAsync(int? idUsuario, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<InteracaoUsuarioJogoRespostDto>> ListarInteracoesInternoAsync(
+        int? idUsuario,
+        CancellationToken cancellationToken
+    )
     {
-        var idsUsuariosAtivos = context.Usuarios
-            .AsNoTracking()
+        var idsUsuariosAtivos = context
+            .Usuarios.AsNoTracking()
             .Where(u => !u.ContaDeletada)
             .Select(u => u.Id);
 
-        var registrosQuery = context.RegistrosDiario
-            .AsNoTracking()
+        var registrosQuery = context
+            .RegistrosDiario.AsNoTracking()
             .Where(r => idsUsuariosAtivos.Contains(r.IdUsuario));
 
-        var favoritosQuery = context.Favoritos
-            .AsNoTracking()
+        var favoritosQuery = context
+            .Favoritos.AsNoTracking()
             .Where(f => idsUsuariosAtivos.Contains(f.IdUsuario));
 
-        var pretendeJogarQuery = context.PretendeJogar
-            .AsNoTracking()
+        var pretendeJogarQuery = context
+            .PretendeJogar.AsNoTracking()
             .Where(p => idsUsuariosAtivos.Contains(p.IdUsuario));
 
         if (idUsuario.HasValue)
@@ -123,15 +145,33 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
         }
 
         var registros = await registrosQuery
-            .Select(r => new { r.IdUsuario, r.IdJogo, r.Jogado, r.Status, r.NotaFogueiras, r.DataAtualizacao })
+            .Select(r => new
+            {
+                r.IdUsuario,
+                r.IdJogo,
+                r.Jogado,
+                r.Status,
+                r.NotaFogueiras,
+                r.DataAtualizacao,
+            })
             .ToListAsync(cancellationToken);
 
         var favoritos = await favoritosQuery
-            .Select(f => new { f.IdUsuario, f.Jogos, f.DataAtualizacao })
+            .Select(f => new
+            {
+                f.IdUsuario,
+                f.Jogos,
+                f.DataAtualizacao,
+            })
             .ToListAsync(cancellationToken);
 
         var pretendeJogar = await pretendeJogarQuery
-            .Select(p => new { p.IdUsuario, p.Jogos, p.DataAtualizacao })
+            .Select(p => new
+            {
+                p.IdUsuario,
+                p.Jogos,
+                p.DataAtualizacao,
+            })
             .ToListAsync(cancellationToken);
 
         var mapa = new Dictionary<(int IdUsuario, int IdJogo), InteracaoUsuarioJogoRespostDto>();
@@ -146,7 +186,7 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
                 Status = r.Status,
                 Nota = r.NotaFogueiras,
                 PretendeJogar = r.Status == StatusJornada.QueroJogar,
-                DataAtualizacao = r.DataAtualizacao
+                DataAtualizacao = r.DataAtualizacao,
             };
         }
 
@@ -157,11 +197,22 @@ public class RecomendacaoRepository(ApplicationDbContext context) : IRecomendaca
                 var chave = (idUsuarioEstante, idJogo);
                 var existente = mapa.TryGetValue(chave, out var atual)
                     ? atual
-                    : new InteracaoUsuarioJogoRespostDto { IdUsuario = idUsuarioEstante, IdJogo = idJogo, DataAtualizacao = data };
+                    : new InteracaoUsuarioJogoRespostDto
+                    {
+                        IdUsuario = idUsuarioEstante,
+                        IdJogo = idJogo,
+                        DataAtualizacao = data,
+                    };
 
                 mapa[chave] = favorito
-                    ? existente with { Favorito = true }
-                    : existente with { PretendeJogar = true };
+                    ? existente with
+                    {
+                        Favorito = true,
+                    }
+                    : existente with
+                    {
+                        PretendeJogar = true,
+                    };
             }
         }
 

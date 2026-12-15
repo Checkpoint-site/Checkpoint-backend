@@ -13,8 +13,7 @@ public class BuscaPorAutorStrategy : EstrategiaBuscaCatalogo
         var devNorm = NormalizarTextoBusca(jogo.Desenvolvedora);
         var pubNorm = NormalizarTextoBusca(jogo.Publicadora);
 
-        return ContemTodosOsTermos(devNorm, buscaNorm)
-            || ContemTodosOsTermos(pubNorm, buscaNorm);
+        return ContemTodosOsTermos(devNorm, buscaNorm) || ContemTodosOsTermos(pubNorm, buscaNorm);
     }
 
     public override double CalcularAfinidade(JogoCatalogoRespostDto jogo, string jogoBuscado)

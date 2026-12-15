@@ -22,7 +22,7 @@ public class AlgoritmoCuradoriaTests
             Publicadora = "Xbox Game Studios",
             Generos = [Generos.Corrida],
             NotaMetacritic = 92,
-            TotalRecomendacoes = 150000
+            TotalRecomendacoes = 150000,
         };
 
         var jogoRpgComum = new JogoCatalogoRespostDto
@@ -36,7 +36,7 @@ public class AlgoritmoCuradoriaTests
             Publicadora = "Estúdio X",
             Generos = [Generos.Rpg],
             NotaMetacritic = 72,
-            TotalRecomendacoes = 500
+            TotalRecomendacoes = 500,
         };
 
         var contexto = new ContextoCuradoria
@@ -50,36 +50,36 @@ public class AlgoritmoCuradoriaTests
                     PresencaPost = 20,
                     SomaFogueiras = 96,
                     PresencaPretendeJogar = 30,
-                    QuantidadeCurtida = 80
+                    QuantidadeCurtida = 80,
                 },
                 [2] = new JogoLoggerRespostDto
                 {
                     IdJogo = 2,
                     PresencaFavoritos = 0,
-                    PresencaPost = 0
-                }
+                    PresencaPost = 0,
+                },
             },
             GeneroLoggers = new Dictionary<Generos, GeneroLoggerRespostDto>
             {
                 [Generos.Corrida] = new GeneroLoggerRespostDto
                 {
                     Genero = Generos.Corrida,
-                    PresencaFavoritos = 1
+                    PresencaFavoritos = 1,
                 },
                 [Generos.Rpg] = new GeneroLoggerRespostDto
                 {
                     Genero = Generos.Rpg,
                     PresencaFavoritos = 80,
                     PresencaPost = 60,
-                    QuantidadeCurtida = 200
-                }
-            }
+                    QuantidadeCurtida = 200,
+                },
+            },
         };
 
         var candidatos = new List<(JogoCatalogoRespostDto Jogo, double Afinidade)>
         {
             (jogoCorridaFenomeno, 1.0),
-            (jogoRpgComum, 1.0)
+            (jogoRpgComum, 1.0),
         };
 
         AlgoritmoCuradoriaCatalogo algoPopularidade = new AlgoritmoPopularidadeJogo();
@@ -106,7 +106,7 @@ public class AlgoritmoCuradoriaTests
             Desenvolvedora = "Dev",
             Publicadora = "Pub",
             Generos = [Generos.Acao],
-            NotaMetacritic = 80
+            NotaMetacritic = 80,
         };
 
         var jogoSimulacao = new JogoCatalogoRespostDto
@@ -119,16 +119,26 @@ public class AlgoritmoCuradoriaTests
             Desenvolvedora = "Dev",
             Publicadora = "Pub",
             Generos = [Generos.Simulacao],
-            NotaMetacritic = 80
+            NotaMetacritic = 80,
         };
 
         var contexto = new ContextoCuradoria
         {
             GeneroLoggers = new Dictionary<Generos, GeneroLoggerRespostDto>
             {
-                [Generos.Acao] = new GeneroLoggerRespostDto { Genero = Generos.Acao, PresencaFavoritos = 2, PresencaPost = 1 },
-                [Generos.Simulacao] = new GeneroLoggerRespostDto { Genero = Generos.Simulacao, PresencaFavoritos = 25, PresencaPost = 15 }
-            }
+                [Generos.Acao] = new GeneroLoggerRespostDto
+                {
+                    Genero = Generos.Acao,
+                    PresencaFavoritos = 2,
+                    PresencaPost = 1,
+                },
+                [Generos.Simulacao] = new GeneroLoggerRespostDto
+                {
+                    Genero = Generos.Simulacao,
+                    PresencaFavoritos = 25,
+                    PresencaPost = 15,
+                },
+            },
         };
 
         AlgoritmoCuradoriaCatalogo algoritmo = new AlgoritmoTendenciaGenero();
@@ -151,7 +161,7 @@ public class AlgoritmoCuradoriaTests
             Publicadora = "Pub",
             Generos = [Generos.Acao],
             Gratuito = false,
-            NotaMetacritic = 85
+            NotaMetacritic = 85,
         };
 
         var jogoEmSuperOferta = new JogoCatalogoRespostDto
@@ -165,7 +175,7 @@ public class AlgoritmoCuradoriaTests
             Publicadora = "Pub",
             Generos = [Generos.Rpg],
             Gratuito = false,
-            NotaMetacritic = 85
+            NotaMetacritic = 85,
         };
 
         var contexto = new ContextoCuradoria
@@ -177,16 +187,16 @@ public class AlgoritmoCuradoriaTests
                     SteamAppId = 10,
                     PrecoOriginalCentavos = 34990,
                     PrecoFinalCentavos = 34990,
-                    PercentualDesconto = 0
+                    PercentualDesconto = 0,
                 },
                 [20] = new OfertaJogoSteamDto
                 {
                     SteamAppId = 20,
                     PrecoOriginalCentavos = 19990,
                     PrecoFinalCentavos = 1999,
-                    PercentualDesconto = 90
-                }
-            }
+                    PercentualDesconto = 90,
+                },
+            },
         };
 
         AlgoritmoCuradoriaCatalogo algoritmo = new AlgoritmoCustoBeneficio();

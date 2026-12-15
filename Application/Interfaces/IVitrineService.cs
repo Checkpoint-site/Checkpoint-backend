@@ -6,11 +6,13 @@ public interface IVitrineService
 {
     Task<VitrineHomeResponseDto> ObterVitrineHomeAsync(
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<VitrineHomeResponseDto> ObterVitrineFallbackAsync(
         int limite = 24,
         string? algoritmo = null,
         int? idUsuarioAtual = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

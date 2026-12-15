@@ -29,7 +29,10 @@ public class AutenticacaoSegurancaTests : IDisposable
     {
         // Arrange
         var services = new ServiceCollection();
-        Environment.SetEnvironmentVariable("JWT_SECRET_KEY", "ChaveSecretaValidaComPeloMenos32Caracteres123!");
+        Environment.SetEnvironmentVariable(
+            "JWT_SECRET_KEY",
+            "ChaveSecretaValidaComPeloMenos32Caracteres123!"
+        );
         var config = new ConfigurationBuilder().Build();
 
         // Act
@@ -56,7 +59,9 @@ public class AutenticacaoSegurancaTests : IDisposable
         var config = new ConfigurationBuilder().Build();
 
         // Act & Assert
-        var ex = Assert.Throws<InvalidOperationException>(() => services.AddAutenticacaoSeguranca(config));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            services.AddAutenticacaoSeguranca(config)
+        );
         Assert.Equal("A chave secreta do JWT deve ter pelo menos 32 caracteres.", ex.Message);
     }
 
@@ -68,7 +73,9 @@ public class AutenticacaoSegurancaTests : IDisposable
         var config = new ConfigurationBuilder().Build();
 
         // Act & Assert
-        var ex = Assert.Throws<InvalidOperationException>(() => services.AddAutenticacaoSeguranca(config));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            services.AddAutenticacaoSeguranca(config)
+        );
         Assert.Equal("A chave secreta do JWT não foi configurada.", ex.Message);
     }
 }

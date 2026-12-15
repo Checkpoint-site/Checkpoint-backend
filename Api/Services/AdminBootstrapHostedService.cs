@@ -23,7 +23,9 @@ public class AdminBootstrapHostedService(
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senha))
         {
-            logger.LogInformation("Bootstrap de Admin ignorado: variáveis EMAIL_ADMIN/SENHA_ADMIN não configuradas.");
+            logger.LogInformation(
+                "Bootstrap de Admin ignorado: variáveis EMAIL_ADMIN/SENHA_ADMIN não configuradas."
+            );
             return;
         }
 
@@ -32,8 +34,10 @@ public class AdminBootstrapHostedService(
             using var scope = scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-            var existente = await context.Usuarios
-                .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            var existente = await context.Usuarios.FirstOrDefaultAsync(
+                u => u.Email == email,
+                cancellationToken
+            );
 
             if (existente is null)
             {
@@ -43,13 +47,15 @@ public class AdminBootstrapHostedService(
                     Email = email,
                     Senha = Hash.GerarHashSenha(senha),
                     TipoPerfil = TipoPerfilUsuario.Admin,
-                    ContaDeletada = false
+                    ContaDeletada = false,
                 };
 
                 await context.Usuarios.AddAsync(admin, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
 
-                logger.LogInformation("Usuário Admin inicial provisionado com sucesso via bootstrap.");
+                logger.LogInformation(
+                    "Usuário Admin inicial provisionado com sucesso via bootstrap."
+                );
                 return;
             }
 
@@ -59,12 +65,17 @@ public class AdminBootstrapHostedService(
                 existente.ContaDeletada = false;
                 await context.SaveChangesAsync(cancellationToken);
 
-                logger.LogInformation("Usuário Admin inicial sincronizado com perfil Admin via bootstrap.");
+                logger.LogInformation(
+                    "Usuário Admin inicial sincronizado com perfil Admin via bootstrap."
+                );
             }
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Não foi possível executar o bootstrap do Admin inicial no startup.");
+            logger.LogWarning(
+                ex,
+                "Não foi possível executar o bootstrap do Admin inicial no startup."
+            );
         }
     }
 

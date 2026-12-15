@@ -7,9 +7,11 @@ public interface IPesquisaRepository
 {
     Task<IReadOnlyList<JogoPesquisaRespostDto>> PesquisarJogosPorNomeAsync(
         PesquisarPorNomeCommandDto command,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 
     Task<IReadOnlyList<UsuarioPesquisaRespostDto>> PesquisarUsuariosPorNomeAsync(
         PesquisarPorNomeCommandDto command,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
 }

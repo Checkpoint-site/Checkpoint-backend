@@ -28,92 +28,186 @@ public class ModeracaoServiceTests
 
     private sealed class FakeModeracaoRepository(Memoria mem) : IModeracaoRepository
     {
-        public Task<Usuario?> ObterUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default) =>
-            Task.FromResult(mem.Usuarios.FirstOrDefault(u => u.Id == idUsuario && !u.ContaDeletada));
+        public Task<Usuario?> ObterUsuarioAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                mem.Usuarios.FirstOrDefault(u => u.Id == idUsuario && !u.ContaDeletada)
+            );
 
-        public Task<Post?> ObterPostAsync(int idPost, CancellationToken cancellationToken = default) =>
-            Task.FromResult(mem.Posts.FirstOrDefault(p => p.IdPost == idPost));
+        public Task<Post?> ObterPostAsync(
+            int idPost,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(mem.Posts.FirstOrDefault(p => p.IdPost == idPost));
 
-        public Task<Comentario?> ObterComentarioAsync(int idComentario, CancellationToken cancellationToken = default) =>
-            Task.FromResult(mem.Comentarios.FirstOrDefault(c => c.IdComentario == idComentario));
+        public Task<Comentario?> ObterComentarioAsync(
+            int idComentario,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(mem.Comentarios.FirstOrDefault(c => c.IdComentario == idComentario));
 
-        public Task<SolicitacaoModerador?> ObterUltimaSolicitacaoAprovadaAsync(int idUsuario, CancellationToken cancellationToken = default) =>
-            Task.FromResult(mem.Solicitacoes
-                .Where(s => s.IdUsuarioSolicitante == idUsuario && s.Status == StatusSolicitacaoModerador.Aprovada)
-                .OrderByDescending(s => s.DataCriacao)
-                .FirstOrDefault());
+        public Task<SolicitacaoModerador?> ObterUltimaSolicitacaoAprovadaAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                mem.Solicitacoes.Where(s =>
+                        s.IdUsuarioSolicitante == idUsuario
+                        && s.Status == StatusSolicitacaoModerador.Aprovada
+                    )
+                    .OrderByDescending(s => s.DataCriacao)
+                    .FirstOrDefault()
+            );
 
-        public Task<IReadOnlyList<int>> ListarIdsAdminsAtivosAsync(int? excluirUsuarioId = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<int>>(mem.Usuarios
-                .Where(u => u.TipoPerfil == TipoPerfilUsuario.Admin && !u.ContaDeletada && u.Id != excluirUsuarioId)
-                .Select(u => u.Id)
-                .ToList());
+        public Task<IReadOnlyList<int>> ListarIdsAdminsAtivosAsync(
+            int? excluirUsuarioId = null,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult<IReadOnlyList<int>>(
+                mem.Usuarios.Where(u =>
+                        u.TipoPerfil == TipoPerfilUsuario.Admin
+                        && !u.ContaDeletada
+                        && u.Id != excluirUsuarioId
+                    )
+                    .Select(u => u.Id)
+                    .ToList()
+            );
 
-        public Task RegistrarAsync(AcaoModeracao acao, IReadOnlyList<CriarNotificacaoCommandDto> notificacoes, CancellationToken cancellationToken = default)
+        public Task RegistrarAsync(
+            AcaoModeracao acao,
+            IReadOnlyList<CriarNotificacaoCommandDto> notificacoes,
+            CancellationToken cancellationToken = default
+        )
         {
             mem.Acoes.Add(acao);
             mem.Notificacoes.AddRange(notificacoes);
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<AcaoModeracaoRespostDto>> ListarHistoricoAsync(int limite, int? idUsuarioAlvo = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AcaoModeracaoRespostDto>>(mem.Acoes
-                .Where(a => idUsuarioAlvo == null || a.IdUsuarioAlvo == idUsuarioAlvo)
-                .Take(limite)
-                .Select(a => new AcaoModeracaoRespostDto
-                {
-                    Id = a.Id,
-                    Tipo = a.Tipo,
-                    IdModerador = a.IdModerador,
-                    NomeModerador = mem.Usuarios.Single(u => u.Id == a.IdModerador).Nome,
-                    Descricao = a.Descricao,
-                    Motivo = a.Motivo,
-                    IdUsuarioAlvo = a.IdUsuarioAlvo,
-                    DataCriacao = a.DataCriacao
-                })
-                .ToList());
+        public Task<IReadOnlyList<AcaoModeracaoRespostDto>> ListarHistoricoAsync(
+            int limite,
+            int? idUsuarioAlvo = null,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult<IReadOnlyList<AcaoModeracaoRespostDto>>(
+                mem.Acoes.Where(a => idUsuarioAlvo == null || a.IdUsuarioAlvo == idUsuarioAlvo)
+                    .Take(limite)
+                    .Select(a => new AcaoModeracaoRespostDto
+                    {
+                        Id = a.Id,
+                        Tipo = a.Tipo,
+                        IdModerador = a.IdModerador,
+                        NomeModerador = mem.Usuarios.Single(u => u.Id == a.IdModerador).Nome,
+                        Descricao = a.Descricao,
+                        Motivo = a.Motivo,
+                        IdUsuarioAlvo = a.IdUsuarioAlvo,
+                        DataCriacao = a.DataCriacao,
+                    })
+                    .ToList()
+            );
 
-        public Task<IReadOnlyList<ModeradorRespostDto>> ListarModeradoresAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ModeradorRespostDto>>(mem.Usuarios
-                .Where(u => u.TipoPerfil == TipoPerfilUsuario.Moderador && !u.ContaDeletada)
-                .Select(u => new ModeradorRespostDto
-                {
-                    Id = u.Id,
-                    Nome = u.Nome,
-                    CodigoPublico = u.CodigoPublico,
-                    TotalAcoes = mem.Acoes.Count(a => a.IdModerador == u.Id)
-                })
-                .ToList());
+        public Task<IReadOnlyList<ModeradorRespostDto>> ListarModeradoresAsync(
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult<IReadOnlyList<ModeradorRespostDto>>(
+                mem.Usuarios.Where(u =>
+                        u.TipoPerfil == TipoPerfilUsuario.Moderador && !u.ContaDeletada
+                    )
+                    .Select(u => new ModeradorRespostDto
+                    {
+                        Id = u.Id,
+                        Nome = u.Nome,
+                        CodigoPublico = u.CodigoPublico,
+                        TotalAcoes = mem.Acoes.Count(a => a.IdModerador == u.Id),
+                    })
+                    .ToList()
+            );
     }
 
     private sealed class FakePostService(Memoria mem) : IPostService
     {
-        public Task RemoverPorModeracaoAsync(int idPost, CancellationToken cancellationToken = default)
+        public Task RemoverPorModeracaoAsync(
+            int idPost,
+            CancellationToken cancellationToken = default
+        )
         {
             mem.Posts.Single(p => p.IdPost == idPost).PostDeletado = true;
             return Task.CompletedTask;
         }
 
-        public Task RemoverComentarioPorModeracaoAsync(int idComentario, CancellationToken cancellationToken = default)
+        public Task RemoverComentarioPorModeracaoAsync(
+            int idComentario,
+            CancellationToken cancellationToken = default
+        )
         {
             mem.Comentarios.Single(c => c.IdComentario == idComentario).ComentarioDeletado = true;
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<PostResponseDto>> ListarRecentesAsync(int limite = 20, int? idUsuarioAtual = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PostComComentariosResponseDto> ObterDetalhesComComentariosAsync(int idPost, int? idUsuarioAtual = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<PostResponseDto>> ListarPorJogoSteamAppIdAsync(int steamAppId, string? ordenacao = null, int? idUsuarioAtual = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PostResponseDto> SalvarPorJogoSteamAppIdAsync(int idUsuario, int steamAppId, SalvarPostRequestDto request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task ExcluirAsync(int idPost, int idUsuarioSolicitante, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<CurtidaResponseDto> AlternarCurtidaPostAsync(int idPost, int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ComentarioResponseDto>> ListarComentariosAsync(int idPost, int? idUsuarioAtual = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<ComentarioResponseDto> AdicionarComentarioAsync(int idPost, int idUsuario, CriarComentarioRequestDto request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<CurtidaResponseDto> AlternarCurtidaComentarioAsync(int idComentario, int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<PostResponseDto>> ListarRecentesAsync(
+            int limite = 20,
+            int? idUsuarioAtual = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<PostComComentariosResponseDto> ObterDetalhesComComentariosAsync(
+            int idPost,
+            int? idUsuarioAtual = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<PostResponseDto>> ListarPorJogoSteamAppIdAsync(
+            int steamAppId,
+            string? ordenacao = null,
+            int? idUsuarioAtual = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<PostResponseDto> SalvarPorJogoSteamAppIdAsync(
+            int idUsuario,
+            int steamAppId,
+            SalvarPostRequestDto request,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task ExcluirAsync(
+            int idPost,
+            int idUsuarioSolicitante,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<CurtidaResponseDto> AlternarCurtidaPostAsync(
+            int idPost,
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ComentarioResponseDto>> ListarComentariosAsync(
+            int idPost,
+            int? idUsuarioAtual = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<ComentarioResponseDto> AdicionarComentarioAsync(
+            int idPost,
+            int idUsuario,
+            CriarComentarioRequestDto request,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<CurtidaResponseDto> AlternarCurtidaComentarioAsync(
+            int idComentario,
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
     }
 
     private sealed class FakeContaRepository(Memoria mem) : IContaRepository
     {
-        public Task MarcarContaDeletadaAsync(int idUsuario, CancellationToken cancellationToken = default)
+        public Task MarcarContaDeletadaAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        )
         {
             var usuario = mem.Usuarios.Single(u => u.Id == idUsuario);
             usuario.ContaDeletada = true;
@@ -121,19 +215,48 @@ public class ModeracaoServiceTests
             return Task.CompletedTask;
         }
 
-        public Task<SituacaoContaRespostDto?> ObterSituacaoAsync(int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(int idUsuario, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<bool> EmailEmUsoAsync(string email, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task AtualizarSenhaAsync(int idUsuario, string senhaHash, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<bool> AtualizarEmailAsync(int idUsuario, string novoEmail, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<SituacaoContaRespostDto?> ObterSituacaoAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<bool> EmailEmUsoAsync(
+            string email,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task AtualizarSenhaAsync(
+            int idUsuario,
+            string senhaHash,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public Task<bool> AtualizarEmailAsync(
+            int idUsuario,
+            string novoEmail,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
     }
 
     private sealed class FakeEmailBanidoRepository(Memoria mem) : IEmailBanidoRepository
     {
-        public Task<bool> EstaBanidoAsync(string email, CancellationToken cancellationToken = default) =>
-            Task.FromResult(mem.EmailsBanidos.Contains(email));
+        public Task<bool> EstaBanidoAsync(
+            string email,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(mem.EmailsBanidos.Contains(email));
 
-        public Task BanirAsync(string email, int? idUsuarioBanido, int idAdmin, string motivo, CancellationToken cancellationToken = default)
+        public Task BanirAsync(
+            string email,
+            int? idUsuarioBanido,
+            int idAdmin,
+            string motivo,
+            CancellationToken cancellationToken = default
+        )
         {
             mem.EmailsBanidos.Add(email);
             return Task.CompletedTask;
@@ -149,65 +272,75 @@ public class ModeracaoServiceTests
     private const int IdOutroModerador = 4;
     private const int IdRegular = 5;
 
-    private static readonly MotivoModeracaoRequestDto Motivo = new() { Motivo = "Conteúdo ofensivo" };
+    private static readonly MotivoModeracaoRequestDto Motivo = new()
+    {
+        Motivo = "Conteúdo ofensivo",
+    };
 
     public ModeracaoServiceTests()
     {
-        _mem.Usuarios.AddRange(
-        [
+        _mem.Usuarios.AddRange([
             CriarUsuario(IdAdmin, "Admin Bruno", TipoPerfilUsuario.Admin),
             CriarUsuario(IdOutroAdmin, "Admin Lucas", TipoPerfilUsuario.Admin),
             CriarUsuario(IdModerador, "Cleitin", TipoPerfilUsuario.Moderador),
             CriarUsuario(IdOutroModerador, "Mod Dois", TipoPerfilUsuario.Moderador),
-            CriarUsuario(IdRegular, "Jogador", TipoPerfilUsuario.Regular)
+            CriarUsuario(IdRegular, "Jogador", TipoPerfilUsuario.Regular),
         ]);
 
-        _mem.Posts.Add(new Post
-        {
-            IdPost = 10,
-            IdUsuario = IdRegular,
-            IdJogo = 1,
-            Titulo = "Review de Hades",
-            Fogueiras = 4,
-            Conteudo = "Muito bom",
-            TipoPost = [],
-            DataCriacao = DateTime.UtcNow
-        });
-        _mem.Posts.Add(new Post
-        {
-            IdPost = 11,
-            IdUsuario = IdOutroModerador,
-            IdJogo = 1,
-            Titulo = "Review do moderador",
-            Fogueiras = 3,
-            Conteudo = "Ok",
-            TipoPost = [],
-            DataCriacao = DateTime.UtcNow
-        });
-        _mem.Comentarios.Add(new Comentario
-        {
-            IdComentario = 20,
-            IdPost = 10,
-            IdUsuario = IdRegular,
-            Conteudo = "O chefe final morre no fim",
-            DataCriacao = DateTime.UtcNow
-        });
+        _mem.Posts.Add(
+            new Post
+            {
+                IdPost = 10,
+                IdUsuario = IdRegular,
+                IdJogo = 1,
+                Titulo = "Review de Hades",
+                Fogueiras = 4,
+                Conteudo = "Muito bom",
+                TipoPost = [],
+                DataCriacao = DateTime.UtcNow,
+            }
+        );
+        _mem.Posts.Add(
+            new Post
+            {
+                IdPost = 11,
+                IdUsuario = IdOutroModerador,
+                IdJogo = 1,
+                Titulo = "Review do moderador",
+                Fogueiras = 3,
+                Conteudo = "Ok",
+                TipoPost = [],
+                DataCriacao = DateTime.UtcNow,
+            }
+        );
+        _mem.Comentarios.Add(
+            new Comentario
+            {
+                IdComentario = 20,
+                IdPost = 10,
+                IdUsuario = IdRegular,
+                Conteudo = "O chefe final morre no fim",
+                DataCriacao = DateTime.UtcNow,
+            }
+        );
 
         _service = new ModeracaoService(
             new FakeModeracaoRepository(_mem),
             new FakePostService(_mem),
             new FakeContaRepository(_mem),
-            new FakeEmailBanidoRepository(_mem));
+            new FakeEmailBanidoRepository(_mem)
+        );
     }
 
-    private static Usuario CriarUsuario(int id, string nome, TipoPerfilUsuario perfil) => new()
-    {
-        Id = id,
-        Nome = nome,
-        Email = $"usuario{id}@checkpoint.gg",
-        Senha = "hash",
-        TipoPerfil = perfil
-    };
+    private static Usuario CriarUsuario(int id, string nome, TipoPerfilUsuario perfil) =>
+        new()
+        {
+            Id = id,
+            Nome = nome,
+            Email = $"usuario{id}@checkpoint.gg",
+            Senha = "hash",
+            TipoPerfil = perfil,
+        };
 
     private Usuario Usuario(int id) => _mem.Usuarios.Single(u => u.Id == id);
 
@@ -230,9 +363,13 @@ public class ModeracaoServiceTests
         Assert.Equal(TipoNotificacao.PostRemovidoPorModeracao, avisoAutor.Tipo);
         Assert.Contains("Conteúdo ofensivo", avisoAutor.Mensagem);
 
-        var avisosAdmins = _mem.Notificacoes.Where(n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada).ToList();
+        var avisosAdmins = _mem
+            .Notificacoes.Where(n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada)
+            .ToList();
         Assert.Equal([IdAdmin, IdOutroAdmin], avisosAdmins.Select(n => n.IdUsuarioDestino).Order());
-        Assert.All(avisosAdmins, n => Assert.Contains("Cleitin removeu a review \"Review de Hades\" de Jogador", n.Mensagem));
+        Assert.All(avisosAdmins, n =>
+            Assert.Contains("Cleitin removeu a review \"Review de Hades\" de Jogador", n.Mensagem)
+        );
     }
 
     [Fact]
@@ -240,7 +377,9 @@ public class ModeracaoServiceTests
     {
         await _service.RemoverPostAsync(10, IdAdmin, Motivo);
 
-        var avisosAdmins = _mem.Notificacoes.Where(n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada).ToList();
+        var avisosAdmins = _mem
+            .Notificacoes.Where(n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada)
+            .ToList();
         Assert.Equal(IdOutroAdmin, Assert.Single(avisosAdmins).IdUsuarioDestino);
     }
 
@@ -250,7 +389,12 @@ public class ModeracaoServiceTests
     public async Task RemoverSemMotivoSuficiente_LancaValidationSemRemover(string motivo)
     {
         await Assert.ThrowsAsync<ValidationException>(() =>
-            _service.RemoverPostAsync(10, IdModerador, new MotivoModeracaoRequestDto { Motivo = motivo }));
+            _service.RemoverPostAsync(
+                10,
+                IdModerador,
+                new MotivoModeracaoRequestDto { Motivo = motivo }
+            )
+        );
 
         Assert.False(_mem.Posts.Single(p => p.IdPost == 10).PostDeletado);
         Assert.Empty(_mem.Acoes);
@@ -259,7 +403,9 @@ public class ModeracaoServiceTests
     [Fact]
     public async Task JogadorRegular_NaoPodeModerar()
     {
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.RemoverPostAsync(10, IdRegular, Motivo));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.RemoverPostAsync(10, IdRegular, Motivo)
+        );
     }
 
     [Fact]
@@ -267,13 +413,17 @@ public class ModeracaoServiceTests
     {
         Usuario(IdModerador).SuspensoAte = DateTime.UtcNow.AddHours(1);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.RemoverPostAsync(10, IdModerador, Motivo));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.RemoverPostAsync(10, IdModerador, Motivo)
+        );
     }
 
     [Fact]
     public async Task ModeradorNaoRemovePostDeOutroModerador_AdminRemove()
     {
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.RemoverPostAsync(11, IdModerador, Motivo));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.RemoverPostAsync(11, IdModerador, Motivo)
+        );
 
         await _service.RemoverPostAsync(11, IdAdmin, Motivo);
         Assert.True(_mem.Posts.Single(p => p.IdPost == 11).PostDeletado);
@@ -284,7 +434,9 @@ public class ModeracaoServiceTests
     {
         await _service.RemoverPostAsync(10, IdModerador, Motivo);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => _service.RemoverPostAsync(10, IdModerador, Motivo));
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.RemoverPostAsync(10, IdModerador, Motivo)
+        );
     }
 
     [Fact]
@@ -304,22 +456,35 @@ public class ModeracaoServiceTests
     [Fact]
     public async Task MarcarSpoilerNoComentario_CensuraERegistra()
     {
-        var resposta = await _service.AlterarSpoilerComentarioAsync(20, IdModerador, new AlterarSpoilerComentarioRequestDto { TemSpoiler = true });
+        var resposta = await _service.AlterarSpoilerComentarioAsync(
+            20,
+            IdModerador,
+            new AlterarSpoilerComentarioRequestDto { TemSpoiler = true }
+        );
 
         Assert.True(resposta.TemSpoiler);
         Assert.True(_mem.Comentarios.Single().TemSpoiler);
         Assert.Equal(TipoAcaoModeracao.SpoilerComentarioAlterado, Assert.Single(_mem.Acoes).Tipo);
-        Assert.Contains(_mem.Notificacoes, n => n.IdUsuarioDestino == IdRegular && n.Tipo == TipoNotificacao.SpoilerAlteradoNoComentario);
+        Assert.Contains(_mem.Notificacoes, n =>
+            n.IdUsuarioDestino == IdRegular && n.Tipo == TipoNotificacao.SpoilerAlteradoNoComentario
+        );
     }
 
     [Fact]
     public async Task MarcarSpoilerNoPost_CensuraERegistra()
     {
-        var resposta = await _service.AlterarSpoilerPostAsync(10, IdModerador, new AlterarSpoilerPostRequestDto { TemSpoiler = true });
+        var resposta = await _service.AlterarSpoilerPostAsync(
+            10,
+            IdModerador,
+            new AlterarSpoilerPostRequestDto { TemSpoiler = true }
+        );
 
         Assert.True(resposta.TemSpoiler);
         Assert.Equal(TipoAcaoModeracao.SpoilerPostAlterado, Assert.Single(_mem.Acoes).Tipo);
-        Assert.Contains(_mem.Notificacoes, n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada && n.Mensagem.Contains("marcou como spoiler"));
+        Assert.Contains(_mem.Notificacoes, n =>
+            n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada
+            && n.Mensagem.Contains("marcou como spoiler")
+        );
     }
 
     [Fact]
@@ -328,7 +493,12 @@ public class ModeracaoServiceTests
         _mem.Posts.Single(p => p.IdPost == 10).PostDeletado = true;
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            _service.AlterarSpoilerPostAsync(10, IdModerador, new AlterarSpoilerPostRequestDto { TemSpoiler = true }));
+            _service.AlterarSpoilerPostAsync(
+                10,
+                IdModerador,
+                new AlterarSpoilerPostRequestDto { TemSpoiler = true }
+            )
+        );
     }
 
     // ---------- Penalidade ----------
@@ -338,19 +508,28 @@ public class ModeracaoServiceTests
     {
         var antes = DateTime.UtcNow;
 
-        var situacao = await _service.SuspenderUsuarioAsync(IdRegular, IdModerador,
-            new SuspenderUsuarioRequestDto { DuracaoHoras = 72, Motivo = "Spam nos comentários" });
+        var situacao = await _service.SuspenderUsuarioAsync(
+            IdRegular,
+            IdModerador,
+            new SuspenderUsuarioRequestDto { DuracaoHoras = 72, Motivo = "Spam nos comentários" }
+        );
 
         Assert.True(situacao.Suspenso);
-        Assert.InRange(Usuario(IdRegular).SuspensoAte!.Value, antes.AddHours(72), DateTime.UtcNow.AddHours(72));
+        Assert.InRange(
+            Usuario(IdRegular).SuspensoAte!.Value,
+            antes.AddHours(72),
+            DateTime.UtcNow.AddHours(72)
+        );
 
         var aviso = Assert.Single(_mem.Notificacoes, n => n.IdUsuarioDestino == IdRegular);
         Assert.Equal(TipoNotificacao.ContaSuspensa, aviso.Tipo);
         Assert.Contains("3 dias", aviso.Mensagem);
         Assert.Contains("Spam nos comentários", aviso.Mensagem);
 
-        Assert.Contains(_mem.Notificacoes, n => n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada
-            && n.Mensagem.StartsWith("Cleitin suspendeu Jogador por 3 dias"));
+        Assert.Contains(_mem.Notificacoes, n =>
+            n.Tipo == TipoNotificacao.AcaoModeracaoRegistrada
+            && n.Mensagem.StartsWith("Cleitin suspendeu Jogador por 3 dias")
+        );
     }
 
     [Theory]
@@ -358,19 +537,40 @@ public class ModeracaoServiceTests
     [InlineData(24 * 365 + 1)]
     public async Task SuspenderComDuracaoInvalida_LancaValidation(int horas)
     {
-        await Assert.ThrowsAsync<ValidationException>(() => _service.SuspenderUsuarioAsync(IdRegular, IdModerador,
-            new SuspenderUsuarioRequestDto { DuracaoHoras = horas, Motivo = "Spam nos comentários" }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.SuspenderUsuarioAsync(
+                IdRegular,
+                IdModerador,
+                new SuspenderUsuarioRequestDto
+                {
+                    DuracaoHoras = horas,
+                    Motivo = "Spam nos comentários",
+                }
+            )
+        );
     }
 
     [Fact]
     public async Task Hierarquia_DaPenalidade()
     {
-        var pedido = new SuspenderUsuarioRequestDto { DuracaoHoras = 1, Motivo = "Teste de hierarquia" };
+        var pedido = new SuspenderUsuarioRequestDto
+        {
+            DuracaoHoras = 1,
+            Motivo = "Teste de hierarquia",
+        };
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.SuspenderUsuarioAsync(IdOutroModerador, IdModerador, pedido));
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.SuspenderUsuarioAsync(IdAdmin, IdModerador, pedido));
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.SuspenderUsuarioAsync(IdOutroAdmin, IdAdmin, pedido));
-        await Assert.ThrowsAsync<ValidationException>(() => _service.SuspenderUsuarioAsync(IdModerador, IdModerador, pedido));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.SuspenderUsuarioAsync(IdOutroModerador, IdModerador, pedido)
+        );
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.SuspenderUsuarioAsync(IdAdmin, IdModerador, pedido)
+        );
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.SuspenderUsuarioAsync(IdOutroAdmin, IdAdmin, pedido)
+        );
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.SuspenderUsuarioAsync(IdModerador, IdModerador, pedido)
+        );
 
         await _service.SuspenderUsuarioAsync(IdModerador, IdAdmin, pedido);
         Assert.NotNull(Usuario(IdModerador).SuspensoAte);
@@ -385,13 +585,17 @@ public class ModeracaoServiceTests
 
         Assert.False(situacao.Suspenso);
         Assert.Null(Usuario(IdRegular).SuspensoAte);
-        Assert.Contains(_mem.Notificacoes, n => n.IdUsuarioDestino == IdRegular && n.Tipo == TipoNotificacao.SuspensaoRemovida);
+        Assert.Contains(_mem.Notificacoes, n =>
+            n.IdUsuarioDestino == IdRegular && n.Tipo == TipoNotificacao.SuspensaoRemovida
+        );
     }
 
     [Fact]
     public async Task RemoverSuspensaoDeQuemNaoEstaSuspenso_LancaValidation()
     {
-        await Assert.ThrowsAsync<ValidationException>(() => _service.RemoverSuspensaoAsync(IdRegular, IdModerador));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.RemoverSuspensaoAsync(IdRegular, IdModerador)
+        );
     }
 
     [Fact]
@@ -402,12 +606,18 @@ public class ModeracaoServiceTests
         Assert.False(vistoPeloModerador.PodeBanir);
         Assert.False(vistoPeloModerador.PodeRebaixar);
 
-        var moderadorVistoPeloAdmin = await _service.ObterSituacaoUsuarioAsync(IdModerador, IdAdmin);
+        var moderadorVistoPeloAdmin = await _service.ObterSituacaoUsuarioAsync(
+            IdModerador,
+            IdAdmin
+        );
         Assert.True(moderadorVistoPeloAdmin.PodeSuspender);
         Assert.True(moderadorVistoPeloAdmin.PodeBanir);
         Assert.True(moderadorVistoPeloAdmin.PodeRebaixar);
 
-        var adminVistoPeloModerador = await _service.ObterSituacaoUsuarioAsync(IdAdmin, IdModerador);
+        var adminVistoPeloModerador = await _service.ObterSituacaoUsuarioAsync(
+            IdAdmin,
+            IdModerador
+        );
         Assert.False(adminVistoPeloModerador.PodeSuspender);
     }
 
@@ -418,7 +628,11 @@ public class ModeracaoServiceTests
     {
         var emailOriginal = Usuario(IdRegular).Email;
 
-        await _service.BanirUsuarioAsync(IdRegular, IdAdmin, new MotivoModeracaoRequestDto { Motivo = "Golpe contra outros jogadores" });
+        await _service.BanirUsuarioAsync(
+            IdRegular,
+            IdAdmin,
+            new MotivoModeracaoRequestDto { Motivo = "Golpe contra outros jogadores" }
+        );
 
         Assert.True(Usuario(IdRegular).ContaDeletada);
         Assert.Contains(emailOriginal, _mem.EmailsBanidos);
@@ -431,7 +645,12 @@ public class ModeracaoServiceTests
     public async Task ModeradorNaoBane()
     {
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _service.BanirUsuarioAsync(IdRegular, IdModerador, new MotivoModeracaoRequestDto { Motivo = "Golpe contra outros" }));
+            _service.BanirUsuarioAsync(
+                IdRegular,
+                IdModerador,
+                new MotivoModeracaoRequestDto { Motivo = "Golpe contra outros" }
+            )
+        );
 
         Assert.False(Usuario(IdRegular).ContaDeletada);
     }
@@ -440,7 +659,12 @@ public class ModeracaoServiceTests
     public async Task AdminNaoBaneOutroAdmin()
     {
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _service.BanirUsuarioAsync(IdOutroAdmin, IdAdmin, new MotivoModeracaoRequestDto { Motivo = "Motivo qualquer" }));
+            _service.BanirUsuarioAsync(
+                IdOutroAdmin,
+                IdAdmin,
+                new MotivoModeracaoRequestDto { Motivo = "Motivo qualquer" }
+            )
+        );
     }
 
     [Fact]
@@ -450,7 +674,9 @@ public class ModeracaoServiceTests
 
         Assert.Equal(TipoPerfilUsuario.Regular, Usuario(IdModerador).TipoPerfil);
         Assert.Equal(TipoAcaoModeracao.ModeradorRebaixado, Assert.Single(_mem.Acoes).Tipo);
-        Assert.Contains(_mem.Notificacoes, n => n.IdUsuarioDestino == IdModerador && n.Tipo == TipoNotificacao.ModeradorRebaixado);
+        Assert.Contains(_mem.Notificacoes, n =>
+            n.IdUsuarioDestino == IdModerador && n.Tipo == TipoNotificacao.ModeradorRebaixado
+        );
     }
 
     [Fact]
@@ -461,7 +687,7 @@ public class ModeracaoServiceTests
             Id = 7,
             IdUsuarioSolicitante = IdModerador,
             Motivo = "Quero ajudar a comunidade",
-            Status = StatusSolicitacaoModerador.Aprovada
+            Status = StatusSolicitacaoModerador.Aprovada,
         };
         _mem.Solicitacoes.Add(solicitacao);
 
@@ -473,9 +699,15 @@ public class ModeracaoServiceTests
     [Fact]
     public async Task Rebaixar_RegrasDePermissao()
     {
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.RebaixarModeradorAsync(IdOutroModerador, IdModerador));
-        await Assert.ThrowsAsync<ValidationException>(() => _service.RebaixarModeradorAsync(IdAdmin, IdAdmin));
-        await Assert.ThrowsAsync<ValidationException>(() => _service.RebaixarModeradorAsync(IdRegular, IdAdmin));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.RebaixarModeradorAsync(IdOutroModerador, IdModerador)
+        );
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.RebaixarModeradorAsync(IdAdmin, IdAdmin)
+        );
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            _service.RebaixarModeradorAsync(IdRegular, IdAdmin)
+        );
     }
 
     [Fact]
@@ -483,8 +715,12 @@ public class ModeracaoServiceTests
     {
         await _service.RemoverPostAsync(10, IdModerador, Motivo);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.ListarHistoricoAsync(IdModerador));
-        await Assert.ThrowsAsync<ForbiddenException>(() => _service.ListarModeradoresAsync(IdModerador));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.ListarHistoricoAsync(IdModerador)
+        );
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _service.ListarModeradoresAsync(IdModerador)
+        );
 
         var historico = await _service.ListarHistoricoAsync(IdAdmin);
         Assert.Equal("PostRemovido", Assert.Single(historico).Tipo);

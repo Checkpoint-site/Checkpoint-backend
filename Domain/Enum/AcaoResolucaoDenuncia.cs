@@ -4,5 +4,5 @@ public enum AcaoResolucaoDenuncia
 {
     ApenasResolver = 1,
     RemoverConteudo = 2,
-    MarcarSpoiler = 3
+    MarcarSpoiler = 3,
 }

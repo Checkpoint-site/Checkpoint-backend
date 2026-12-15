@@ -8,11 +8,16 @@ public abstract class AlgoritmoCuradoriaCatalogo
     public abstract TipoAlgoritmoCuradoria TipoAlgoritmo { get; }
     public abstract string ChaveExibicao { get; }
 
-    public abstract double CalcularPontuacao(JogoCatalogoRespostDto jogo, double afinidadeBusca, ContextoCuradoria contexto);
+    public abstract double CalcularPontuacao(
+        JogoCatalogoRespostDto jogo,
+        double afinidadeBusca,
+        ContextoCuradoria contexto
+    );
 
     public IReadOnlyList<JogoCuradoResultado> Ordenar(
         IEnumerable<(JogoCatalogoRespostDto Jogo, double Afinidade)> candidatos,
-        ContextoCuradoria contexto)
+        ContextoCuradoria contexto
+    )
     {
         return candidatos
             .Select(c =>

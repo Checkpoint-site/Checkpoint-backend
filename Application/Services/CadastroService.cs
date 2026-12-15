@@ -20,18 +20,20 @@ public class CadastroService(
     IModeracaoFotoService moderacaoFotoService
 ) : ICadastroService
 {
-    public async Task<VerificarEmailResponseDto> VerificarDisponibilidadeAsync(VerificarEmailRequestDto request)
+    public async Task<VerificarEmailResponseDto> VerificarDisponibilidadeAsync(
+        VerificarEmailRequestDto request
+    )
     {
         var emailExiste = await repository.EmailExisteAsync(request.Email);
-        var emailBanido = !emailExiste && await emailBanidoRepository.EstaBanidoAsync(request.Email);
+        var emailBanido =
+            !emailExiste && await emailBanidoRepository.EstaBanidoAsync(request.Email);
 
-        return new VerificarEmailResponseDto
-        {
-            Disponivel = !emailExiste && !emailBanido
-        };
+        return new VerificarEmailResponseDto { Disponivel = !emailExiste && !emailBanido };
     }
 
-    public async Task<SolicitarCodigoResponseDto> SolicitarCodigoAsync(SolicitarCodigoRequestDto request)
+    public async Task<SolicitarCodigoResponseDto> SolicitarCodigoAsync(
+        SolicitarCodigoRequestDto request
+    )
     {
         var emailExiste = await repository.EmailExisteAsync(request.Email);
         if (emailExiste)
@@ -43,7 +45,11 @@ public class CadastroService(
 
         var codigo = CodigoVerificacaoUtil.GerarCodigo();
 
-        await codigoVerificacaoService.SalvarCodigoAsync(request.Email, codigo, TimeSpan.FromMinutes(10));
+        await codigoVerificacaoService.SalvarCodigoAsync(
+            request.Email,
+            codigo,
+            TimeSpan.FromMinutes(10)
+        );
 
         await emailService.EnviarEmailAsync(
             request.Email,
@@ -53,7 +59,7 @@ public class CadastroService(
 
         return new SolicitarCodigoResponseDto
         {
-            Mensagem = "Código de verificação enviado com sucesso."
+            Mensagem = "Código de verificação enviado com sucesso.",
         };
     }
 
@@ -61,7 +67,10 @@ public class CadastroService(
     {
         var codigoSalvo = await codigoVerificacaoService.ObterCodigoAsync(request.Email);
 
-        if (string.IsNullOrWhiteSpace(codigoSalvo) || !codigoSalvo.Equals(request.Codigo, StringComparison.Ordinal))
+        if (
+            string.IsNullOrWhiteSpace(codigoSalvo)
+            || !codigoSalvo.Equals(request.Codigo, StringComparison.Ordinal)
+        )
         {
             throw new ValidationException("Código de verificação inválido ou expirado.");
         }
@@ -71,7 +80,9 @@ public class CadastroService(
             bool fotoSegura = await moderacaoFotoService.FotoEhSeguraAsync(request.FotoPerfil);
             if (!fotoSegura)
             {
-                throw new ValidationException("A foto de perfil contém conteúdo impróprio ou ofensivo.");
+                throw new ValidationException(
+                    "A foto de perfil contém conteúdo impróprio ou ofensivo."
+                );
             }
         }
 
@@ -85,7 +96,7 @@ public class CadastroService(
         {
             Email = command.Email,
             Senha = senhaHash,
-            TipoPerfil = TipoPerfilUsuario.Regular
+            TipoPerfil = TipoPerfilUsuario.Regular,
         };
 
         var usuarioCriado = await repository.CadastroRepositoryAsync(commandComHash)
@@ -98,17 +109,16 @@ public class CadastroService(
             nome: usuarioCriado.Nome
         );
 
-        return new CadastroResponseDto
-        {
-            Token = token
-        };
+        return new CadastroResponseDto { Token = token };
     }
 
     private async Task GarantirEmailNaoBanidoAsync(string email)
     {
         if (await emailBanidoRepository.EstaBanidoAsync(email))
         {
-            throw new ForbiddenException("Este e-mail foi banido do Checkpoint e não pode criar uma conta.");
+            throw new ForbiddenException(
+                "Este e-mail foi banido do Checkpoint e não pode criar uma conta."
+            );
         }
     }
 }

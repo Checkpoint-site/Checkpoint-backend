@@ -22,7 +22,8 @@ public record JogoDetalhesResponseDto
     public DateTime SincronizadoEm { get; init; }
     public double MediaFogueiras { get; init; }
     public int TotalAvaliacoes { get; init; }
-    public IReadOnlyList<FaixaDistribuicaoFogueirasResponseDto> DistribuicaoFogueiras { get; init; } = [];
+    public IReadOnlyList<FaixaDistribuicaoFogueirasResponseDto> DistribuicaoFogueiras { get; init; } =
+    [];
     public IReadOnlyList<JogoResumoResponseDto> JogosRelacionados { get; init; } = [];
     public required JogoMetricasLoggerResponseDto EngajamentoComunidade { get; init; }
 }

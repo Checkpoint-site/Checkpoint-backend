@@ -10,8 +10,8 @@ public class LoginRepository(ApplicationDbContext context) : ILoginRepository
 {
     public async Task<LoginRespostDto?> LoginRepositoryAsync(LoginCommandsDto command)
     {
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => u.Email == command.Email && !u.ContaDeletada)
             .Select(u => new LoginRespostDto
             {
@@ -21,7 +21,7 @@ public class LoginRepository(ApplicationDbContext context) : ILoginRepository
                 Senha = u.Senha,
                 TipoPerfil = u.TipoPerfil,
                 SuspensoAte = u.SuspensoAte,
-                FotoPerfil = u.FotoPerfil
+                FotoPerfil = u.FotoPerfil,
             })
             .FirstOrDefaultAsync();
     }

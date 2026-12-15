@@ -10,14 +10,12 @@ public class FavoritosConfiguration : IEntityTypeConfiguration<Favoritos>
     {
         builder.ToTable("Favoritos");
 
-        builder.Property(f => f.ExibirNoTopoPerfil)
-            .IsRequired()
-            .HasDefaultValue(true);
+        builder.Property(f => f.ExibirNoTopoPerfil).IsRequired().HasDefaultValue(true);
 
-        builder.Property(f => f.ObservacaoDestaque)
-            .HasMaxLength(300);
+        builder.Property(f => f.ObservacaoDestaque).HasMaxLength(300);
 
-        builder.HasOne<Jogo>()
+        builder
+            .HasOne<Jogo>()
             .WithMany()
             .HasForeignKey(f => f.JogoDestaquePerfilId)
             .OnDelete(DeleteBehavior.Restrict);

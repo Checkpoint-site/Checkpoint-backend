@@ -12,25 +12,27 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
 
     public async Task<SituacaoContaRespostDto?> ObterSituacaoAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => u.Id == idUsuario && !u.ContaDeletada)
             .Select(u => new SituacaoContaRespostDto
             {
                 TipoPerfil = u.TipoPerfil,
-                SuspensoAte = u.SuspensoAte
+                SuspensoAte = u.SuspensoAte,
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(
         int idUsuario,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .Where(u => u.Id == idUsuario && !u.ContaDeletada)
             .Select(u => new CredenciaisContaRespostDto
             {
@@ -38,32 +40,37 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
                 Nome = u.Nome,
                 Email = u.Email,
                 Senha = u.Senha,
-                TipoPerfil = u.TipoPerfil
+                TipoPerfil = u.TipoPerfil,
             })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<bool> EmailEmUsoAsync(string email, CancellationToken cancellationToken = default)
+    public async Task<bool> EmailEmUsoAsync(
+        string email,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context.Usuarios
-            .AsNoTracking()
+        return await context
+            .Usuarios.AsNoTracking()
             .AnyAsync(u => u.Email == email, cancellationToken);
     }
 
     public async Task AtualizarSenhaAsync(
         int idUsuario,
         string senhaHash,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        await context.Usuarios
-            .Where(u => u.Id == idUsuario && !u.ContaDeletada)
+        await context
+            .Usuarios.Where(u => u.Id == idUsuario && !u.ContaDeletada)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Senha, senhaHash), cancellationToken);
     }
 
     public async Task<bool> AtualizarEmailAsync(
         int idUsuario,
         string novoEmail,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (await EmailEmUsoAsync(novoEmail, cancellationToken))
         {
@@ -72,8 +79,8 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
 
         try
         {
-            var linhasAfetadas = await context.Usuarios
-                .Where(u => u.Id == idUsuario && !u.ContaDeletada)
+            var linhasAfetadas = await context
+                .Usuarios.Where(u => u.Id == idUsuario && !u.ContaDeletada)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, novoEmail), cancellationToken);
 
             return linhasAfetadas > 0;
@@ -90,10 +97,15 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
         }
     }
 
-    public async Task MarcarContaDeletadaAsync(int idUsuario, CancellationToken cancellationToken = default)
+    public async Task MarcarContaDeletadaAsync(
+        int idUsuario,
+        CancellationToken cancellationToken = default
+    )
     {
-        var usuario = await context.Usuarios
-            .FirstOrDefaultAsync(u => u.Id == idUsuario && !u.ContaDeletada, cancellationToken);
+        var usuario = await context.Usuarios.FirstOrDefaultAsync(
+            u => u.Id == idUsuario && !u.ContaDeletada,
+            cancellationToken
+        );
 
         if (usuario is null)
         {
@@ -109,8 +121,10 @@ public class ContaRepository(ApplicationDbContext context) : IContaRepository
         usuario.FotoPerfil = null;
         usuario.BiografiaGamer = null;
 
-        var foto = await context.FotosPerfilUsuarios
-            .FirstOrDefaultAsync(f => f.IdUsuario == idUsuario, cancellationToken);
+        var foto = await context.FotosPerfilUsuarios.FirstOrDefaultAsync(
+            f => f.IdUsuario == idUsuario,
+            cancellationToken
+        );
 
         if (foto is not null)
         {

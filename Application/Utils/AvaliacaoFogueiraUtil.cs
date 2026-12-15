@@ -8,7 +8,12 @@ public static class AvaliacaoFogueiraUtil
 {
     public static void ValidarFogueiras(double fogueiras)
     {
-        if (double.IsNaN(fogueiras) || double.IsInfinity(fogueiras) || fogueiras < 0.5 || fogueiras > 5.0)
+        if (
+            double.IsNaN(fogueiras)
+            || double.IsInfinity(fogueiras)
+            || fogueiras < 0.5
+            || fogueiras > 5.0
+        )
         {
             throw new ValidationException("A nota de fogueiras deve estar entre 0.5 e 5.0.");
         }
@@ -16,7 +21,9 @@ public static class AvaliacaoFogueiraUtil
         var dobro = fogueiras * 2.0;
         if (Math.Abs(dobro - Math.Round(dobro)) > 1e-6)
         {
-            throw new ValidationException("A nota de fogueiras deve respeitar incrementos de meia chama (0.5).");
+            throw new ValidationException(
+                "A nota de fogueiras deve respeitar incrementos de meia chama (0.5)."
+            );
         }
     }
 
@@ -33,8 +40,7 @@ public static class AvaliacaoFogueiraUtil
             return [];
         }
 
-        return tags
-            .Where(t => !string.IsNullOrWhiteSpace(t))
+        return tags.Where(t => !string.IsNullOrWhiteSpace(t))
             .Select(t => t.Trim())
             .Where(t => t.Length <= 40)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -52,7 +58,9 @@ public static class AvaliacaoFogueiraUtil
         var conteudoLimpo = conteudo.Trim();
         if (conteudoLimpo.Length > 4000)
         {
-            throw new ValidationException("O conteúdo da review deve ter no máximo 4000 caracteres.");
+            throw new ValidationException(
+                "O conteúdo da review deve ter no máximo 4000 caracteres."
+            );
         }
 
         return conteudoLimpo;
@@ -77,7 +85,11 @@ public static class AvaliacaoFogueiraUtil
             : $"Relato sobre {nomeJogo.Trim()}";
     }
 
-    public static string ResolverTituloReview(string? titulo, string conteudoLimpo, string? nomeJogo = null)
+    public static string ResolverTituloReview(
+        string? titulo,
+        string conteudoLimpo,
+        string? nomeJogo = null
+    )
     {
         if (string.IsNullOrWhiteSpace(titulo))
         {
@@ -96,7 +108,8 @@ public static class AvaliacaoFogueiraUtil
         StatusJornada? statusJornada,
         IEnumerable<string>? tags,
         bool temSpoiler,
-        string? nomeJogo = null)
+        string? nomeJogo = null
+    )
     {
         if (post.PostDeletado)
         {
@@ -115,27 +128,32 @@ public static class AvaliacaoFogueiraUtil
         post.DataAtualizacao = DateTime.UtcNow;
     }
 
-    public static void AtualizarMediaFogueirasJogo(Jogo jogo, double somaFogueiras, int totalAvaliacoes)
+    public static void AtualizarMediaFogueirasJogo(
+        Jogo jogo,
+        double somaFogueiras,
+        int totalAvaliacoes
+    )
     {
         jogo.TotalAvaliacoes = Math.Max(0, totalAvaliacoes);
-        jogo.MediaFogueiras = jogo.TotalAvaliacoes > 0
-            ? Math.Round(Math.Clamp(somaFogueiras / jogo.TotalAvaliacoes, 0.0, 5.0), 2)
-            : 0.0;
+        jogo.MediaFogueiras =
+            jogo.TotalAvaliacoes > 0
+                ? Math.Round(Math.Clamp(somaFogueiras / jogo.TotalAvaliacoes, 0.0, 5.0), 2)
+                : 0.0;
     }
 
     public static void RecalcularMediaFogueirasLogger(JogoLogger logger)
     {
         var divisor = logger.TotalAvaliacoes > 0 ? logger.TotalAvaliacoes : logger.PresencaPost;
-        logger.MediaFogueiras = divisor > 0
-            ? Math.Round(Math.Clamp(logger.SomaFogueiras / divisor, 0.0, 5.0), 2)
-            : 0.0;
+        logger.MediaFogueiras =
+            divisor > 0 ? Math.Round(Math.Clamp(logger.SomaFogueiras / divisor, 0.0, 5.0), 2) : 0.0;
     }
 
     public static void RecalcularMediaFogueirasUsuarioLogger(UsuarioLogger logger)
     {
         var divisor = logger.TotalAvaliacoes > 0 ? logger.TotalAvaliacoes : logger.PresencaPost;
-        logger.MediaFogueiras = divisor > 0
-            ? Math.Round(Math.Clamp(logger.SomaFogueirasDadas / divisor, 0.0, 5.0), 2)
-            : 0.0;
+        logger.MediaFogueiras =
+            divisor > 0
+                ? Math.Round(Math.Clamp(logger.SomaFogueirasDadas / divisor, 0.0, 5.0), 2)
+                : 0.0;
     }
 }

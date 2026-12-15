@@ -49,7 +49,13 @@ public static class Hash
             byte[] salt = Convert.FromHexString(partes[0]);
             byte[] hashOriginal = Convert.FromHexString(partes[1]);
 
-            byte[] hashTeste = Rfc2898DeriveBytes.Pbkdf2(senhaDigitada, salt, ITERACOES, Algoritmo, TAMANHO_HASH);
+            byte[] hashTeste = Rfc2898DeriveBytes.Pbkdf2(
+                senhaDigitada,
+                salt,
+                ITERACOES,
+                Algoritmo,
+                TAMANHO_HASH
+            );
 
             return CryptographicOperations.FixedTimeEquals(hashOriginal, hashTeste);
         }

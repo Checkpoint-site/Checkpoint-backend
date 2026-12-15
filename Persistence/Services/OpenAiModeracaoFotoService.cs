@@ -6,7 +6,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace Persistence.Services;
 
-public class OpenAiModeracaoFotoService(HttpClient httpClient, IConfiguration configuration) : IModeracaoFotoService
+public class OpenAiModeracaoFotoService(HttpClient httpClient, IConfiguration configuration)
+    : IModeracaoFotoService
 {
     private const string MODERATION_URL = "https://api.openai.com/v1/moderations";
 
@@ -37,12 +38,8 @@ public class OpenAiModeracaoFotoService(HttpClient httpClient, IConfiguration co
                 model = "omni-moderation-latest",
                 input = new object[]
                 {
-                    new
-                    {
-                        type = "image_url",
-                        image_url = new { url = imagemFormatada }
-                    }
-                }
+                    new { type = "image_url", image_url = new { url = imagemFormatada } },
+                },
             };
 
             string jsonBody = JsonSerializer.Serialize(payload);
@@ -57,9 +54,11 @@ public class OpenAiModeracaoFotoService(HttpClient httpClient, IConfiguration co
             var responseContent = await response.Content.ReadAsStringAsync();
             using var doc = JsonDocument.Parse(responseContent);
 
-            if (doc.RootElement.TryGetProperty("results", out var results) &&
-                results.GetArrayLength() > 0 &&
-                results[0].TryGetProperty("flagged", out var flagged))
+            if (
+                doc.RootElement.TryGetProperty("results", out var results)
+                && results.GetArrayLength() > 0
+                && results[0].TryGetProperty("flagged", out var flagged)
+            )
             {
                 return !flagged.GetBoolean();
             }
@@ -76,9 +75,11 @@ public class OpenAiModeracaoFotoService(HttpClient httpClient, IConfiguration co
     {
         string valor = entrada.Trim();
 
-        if (valor.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-            valor.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-            valor.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        if (
+            valor.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || valor.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || valor.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+        )
         {
             return valor;
         }

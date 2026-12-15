@@ -4,5 +4,5 @@ public enum TipoPerfilUsuario
 {
     Regular = 1,
     Moderador = 2,
-    Admin = 3
+    Admin = 3,
 }

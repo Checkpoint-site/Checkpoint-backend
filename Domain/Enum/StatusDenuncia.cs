@@ -4,5 +4,5 @@ public enum StatusDenuncia
 {
     Pendente = 1,
     Resolvida = 2,
-    Descartada = 3
+    Descartada = 3,
 }

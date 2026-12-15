@@ -12,7 +12,8 @@ namespace Test.Application.Services;
 [Collection("Sequential")]
 public class ContaServiceTests : IDisposable
 {
-    private const string ChaveSecretaTeste = "ChaveSecretaSuperSeguraParaTestesComMaisDe32Caracteres!";
+    private const string ChaveSecretaTeste =
+        "ChaveSecretaSuperSeguraParaTestesComMaisDe32Caracteres!";
     private const string SenhaAtual = "senha-antiga";
 
     public ContaServiceTests()
@@ -38,36 +39,59 @@ public class ContaServiceTests : IDisposable
     {
         public readonly List<UsuarioMemoria> Usuarios = [];
 
-        public Task<SituacaoContaRespostDto?> ObterSituacaoAsync(int idUsuario, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Usuarios.Any(u => u.Id == idUsuario && !u.ContaDeletada)
-                ? new SituacaoContaRespostDto { TipoPerfil = TipoPerfilUsuario.Regular }
-                : null);
+        public Task<SituacaoContaRespostDto?> ObterSituacaoAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                Usuarios.Any(u => u.Id == idUsuario && !u.ContaDeletada)
+                    ? new SituacaoContaRespostDto { TipoPerfil = TipoPerfilUsuario.Regular }
+                    : null
+            );
 
-        public Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(int idUsuario, CancellationToken cancellationToken = default)
+        public Task<CredenciaisContaRespostDto?> ObterCredenciaisAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        )
         {
             var usuario = Usuarios.FirstOrDefault(u => u.Id == idUsuario && !u.ContaDeletada);
-            return Task.FromResult(usuario is null
-                ? null
-                : new CredenciaisContaRespostDto
-                {
-                    Id = usuario.Id,
-                    Nome = usuario.Nome,
-                    Email = usuario.Email,
-                    Senha = usuario.Senha,
-                    TipoPerfil = TipoPerfilUsuario.Regular
-                });
+            return Task.FromResult(
+                usuario is null
+                    ? null
+                    : new CredenciaisContaRespostDto
+                    {
+                        Id = usuario.Id,
+                        Nome = usuario.Nome,
+                        Email = usuario.Email,
+                        Senha = usuario.Senha,
+                        TipoPerfil = TipoPerfilUsuario.Regular,
+                    }
+            );
         }
 
-        public Task<bool> EmailEmUsoAsync(string email, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Usuarios.Any(u => u.Email.Equals(email, StringComparison.OrdinalIgnoreCase)));
+        public Task<bool> EmailEmUsoAsync(
+            string email,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                Usuarios.Any(u => u.Email.Equals(email, StringComparison.OrdinalIgnoreCase))
+            );
 
-        public Task AtualizarSenhaAsync(int idUsuario, string senhaHash, CancellationToken cancellationToken = default)
+        public Task AtualizarSenhaAsync(
+            int idUsuario,
+            string senhaHash,
+            CancellationToken cancellationToken = default
+        )
         {
             Usuarios.Single(u => u.Id == idUsuario).Senha = senhaHash;
             return Task.CompletedTask;
         }
 
-        public async Task<bool> AtualizarEmailAsync(int idUsuario, string novoEmail, CancellationToken cancellationToken = default)
+        public async Task<bool> AtualizarEmailAsync(
+            int idUsuario,
+            string novoEmail,
+            CancellationToken cancellationToken = default
+        )
         {
             if (await EmailEmUsoAsync(novoEmail, cancellationToken))
             {
@@ -78,7 +102,10 @@ public class ContaServiceTests : IDisposable
             return true;
         }
 
-        public Task MarcarContaDeletadaAsync(int idUsuario, CancellationToken cancellationToken = default)
+        public Task MarcarContaDeletadaAsync(
+            int idUsuario,
+            CancellationToken cancellationToken = default
+        )
         {
             var usuario = Usuarios.Single(u => u.Id == idUsuario);
             usuario.ContaDeletada = true;
@@ -114,10 +141,18 @@ public class ContaServiceTests : IDisposable
     {
         public readonly HashSet<string> Banidos = new(StringComparer.OrdinalIgnoreCase);
 
-        public Task<bool> EstaBanidoAsync(string email, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Banidos.Contains(email));
+        public Task<bool> EstaBanidoAsync(
+            string email,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Banidos.Contains(email));
 
-        public Task BanirAsync(string email, int? idUsuarioBanido, int idAdmin, string motivo, CancellationToken cancellationToken = default)
+        public Task BanirAsync(
+            string email,
+            int? idUsuarioBanido,
+            int idAdmin,
+            string motivo,
+            CancellationToken cancellationToken = default
+        )
         {
             Banidos.Add(email);
             return Task.CompletedTask;
@@ -148,20 +183,24 @@ public class ContaServiceTests : IDisposable
 
     private ContaService CriarServico()
     {
-        _repository.Usuarios.Add(new UsuarioMemoria
-        {
-            Id = 1,
-            Nome = "Bruno Diniz",
-            Email = "bruno@checkpoint.gg",
-            Senha = Hash.GerarHashSenha(SenhaAtual)
-        });
-        _repository.Usuarios.Add(new UsuarioMemoria
-        {
-            Id = 2,
-            Nome = "Cleitin",
-            Email = "cleitin@checkpoint.gg",
-            Senha = Hash.GerarHashSenha("outra-senha")
-        });
+        _repository.Usuarios.Add(
+            new UsuarioMemoria
+            {
+                Id = 1,
+                Nome = "Bruno Diniz",
+                Email = "bruno@checkpoint.gg",
+                Senha = Hash.GerarHashSenha(SenhaAtual),
+            }
+        );
+        _repository.Usuarios.Add(
+            new UsuarioMemoria
+            {
+                Id = 2,
+                Nome = "Cleitin",
+                Email = "cleitin@checkpoint.gg",
+                Senha = Hash.GerarHashSenha("outra-senha"),
+            }
+        );
 
         return new ContaService(_repository, _banidos, _codigos, _emails);
     }
@@ -175,7 +214,10 @@ public class ContaServiceTests : IDisposable
     {
         var service = CriarServico();
 
-        await service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" });
+        await service.AlterarSenhaAsync(
+            1,
+            new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" }
+        );
 
         Assert.True(Hash.VerificarSenha("senha-nova", Bruno.Senha));
         Assert.False(Hash.VerificarSenha(SenhaAtual, Bruno.Senha));
@@ -186,7 +228,10 @@ public class ContaServiceTests : IDisposable
     {
         var service = CriarServico();
 
-        await service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" });
+        await service.AlterarSenhaAsync(
+            1,
+            new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" }
+        );
 
         var aviso = Assert.Single(_emails.Enviados);
         Assert.Equal("bruno@checkpoint.gg", aviso.Destinatario);
@@ -200,7 +245,10 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
         _emails.Falhar = true;
 
-        await service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" });
+        await service.AlterarSenhaAsync(
+            1,
+            new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" }
+        );
 
         Assert.True(Hash.VerificarSenha("senha-nova", Bruno.Senha));
     }
@@ -211,7 +259,11 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = "errada", NovaSenha = "senha-nova" }));
+            service.AlterarSenhaAsync(
+                1,
+                new AlterarSenhaRequestDto { SenhaAtual = "errada", NovaSenha = "senha-nova" }
+            )
+        );
 
         Assert.Empty(_emails.Enviados);
     }
@@ -223,7 +275,11 @@ public class ContaServiceTests : IDisposable
         var hashAntes = Bruno.Senha;
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
-            service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = "errada", NovaSenha = "senha-nova" }));
+            service.AlterarSenhaAsync(
+                1,
+                new AlterarSenhaRequestDto { SenhaAtual = "errada", NovaSenha = "senha-nova" }
+            )
+        );
 
         Assert.Equal("A senha atual está incorreta.", ex.Message);
         Assert.Equal(hashAntes, Bruno.Senha);
@@ -237,7 +293,11 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = novaSenha }));
+            service.AlterarSenhaAsync(
+                1,
+                new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = novaSenha }
+            )
+        );
     }
 
     [Fact]
@@ -246,7 +306,11 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
-            service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = SenhaAtual }));
+            service.AlterarSenhaAsync(
+                1,
+                new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = SenhaAtual }
+            )
+        );
 
         Assert.Equal("A nova senha deve ser diferente da senha atual.", ex.Message);
     }
@@ -258,8 +322,14 @@ public class ContaServiceTests : IDisposable
     {
         var service = CriarServico();
 
-        var resposta = await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "  novo@checkpoint.gg ", SenhaAtual = SenhaAtual });
+        var resposta = await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "  novo@checkpoint.gg ",
+                SenhaAtual = SenhaAtual,
+            }
+        );
 
         Assert.Equal("Enviamos um código de confirmação para o novo e-mail.", resposta.Mensagem);
         var enviado = Assert.Single(_emails.Enviados);
@@ -274,8 +344,16 @@ public class ContaServiceTests : IDisposable
     {
         var service = CriarServico();
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = "errada" }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.SolicitarTrocaEmailAsync(
+                1,
+                new SolicitarTrocaEmailRequestDto
+                {
+                    NovoEmail = "novo@checkpoint.gg",
+                    SenhaAtual = "errada",
+                }
+            )
+        );
 
         Assert.Empty(_emails.Enviados);
         Assert.Empty(_codigos.Codigos);
@@ -286,8 +364,16 @@ public class ContaServiceTests : IDisposable
     {
         var service = CriarServico();
 
-        await Assert.ThrowsAsync<ConflictException>(() => service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "cleitin@checkpoint.gg", SenhaAtual = SenhaAtual }));
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.SolicitarTrocaEmailAsync(
+                1,
+                new SolicitarTrocaEmailRequestDto
+                {
+                    NovoEmail = "cleitin@checkpoint.gg",
+                    SenhaAtual = SenhaAtual,
+                }
+            )
+        );
 
         Assert.Empty(_emails.Enviados);
     }
@@ -295,24 +381,38 @@ public class ContaServiceTests : IDisposable
     [Theory]
     [InlineData("nao-e-email")]
     [InlineData("BRUNO@checkpoint.gg")]
-    public async Task SolicitarTrocaEmail_EmailInvalidoOuIgualAtual_LancaValidation(string novoEmail)
+    public async Task SolicitarTrocaEmail_EmailInvalidoOuIgualAtual_LancaValidation(
+        string novoEmail
+    )
     {
         var service = CriarServico();
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = novoEmail, SenhaAtual = SenhaAtual }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.SolicitarTrocaEmailAsync(
+                1,
+                new SolicitarTrocaEmailRequestDto { NovoEmail = novoEmail, SenhaAtual = SenhaAtual }
+            )
+        );
     }
 
     [Fact]
     public async Task ConfirmarTrocaEmail_ComCodigoCorreto_TrocaEmailERetornaTokenNovo()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
         var codigo = _codigos.Codigos.Single().Value;
 
-        var resposta = await service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo });
+        var resposta = await service.ConfirmarTrocaEmailAsync(
+            1,
+            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo }
+        );
 
         Assert.Equal("novo@checkpoint.gg", Bruno.Email);
         Assert.Equal("novo@checkpoint.gg", resposta.Email);
@@ -324,14 +424,24 @@ public class ContaServiceTests : IDisposable
     public async Task ConfirmarTrocaEmail_EnviaAvisoParaEmailAntigoComNovoMascarado()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
         var codigo = _codigos.Codigos.Single().Value;
 
-        await service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo });
+        await service.ConfirmarTrocaEmailAsync(
+            1,
+            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo }
+        );
 
-        var aviso = Assert.Single(_emails.Enviados, e => e.Assunto == "O e-mail da sua conta Checkpoint foi alterado");
+        var aviso = Assert.Single(_emails.Enviados, e =>
+            e.Assunto == "O e-mail da sua conta Checkpoint foi alterado"
+        );
         Assert.Equal("bruno@checkpoint.gg", aviso.Destinatario);
         Assert.Contains("n***@checkpoint.gg", aviso.Corpo);
         Assert.DoesNotContain("novo@checkpoint.gg", aviso.Corpo);
@@ -341,13 +451,21 @@ public class ContaServiceTests : IDisposable
     public async Task ConfirmarTrocaEmail_FalhaNoAviso_NaoImpedeATroca()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
         var codigo = _codigos.Codigos.Single().Value;
         _emails.Falhar = true;
 
-        var resposta = await service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo });
+        var resposta = await service.ConfirmarTrocaEmailAsync(
+            1,
+            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo }
+        );
 
         Assert.Equal("novo@checkpoint.gg", Bruno.Email);
         Assert.False(string.IsNullOrWhiteSpace(resposta.Token));
@@ -357,13 +475,29 @@ public class ContaServiceTests : IDisposable
     public async Task ConfirmarTrocaEmail_CodigoErrado_NaoEnviaAviso()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = "000000" }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.ConfirmarTrocaEmailAsync(
+                1,
+                new ConfirmarTrocaEmailRequestDto
+                {
+                    NovoEmail = "novo@checkpoint.gg",
+                    Codigo = "000000",
+                }
+            )
+        );
 
-        Assert.DoesNotContain(_emails.Enviados, e => e.Assunto == "O e-mail da sua conta Checkpoint foi alterado");
+        Assert.DoesNotContain(_emails.Enviados, e =>
+            e.Assunto == "O e-mail da sua conta Checkpoint foi alterado"
+        );
     }
 
     [Theory]
@@ -380,8 +514,16 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
         _banidos.Banidos.Add("banido@checkpoint.gg");
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "banido@checkpoint.gg", SenhaAtual = SenhaAtual }));
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            service.SolicitarTrocaEmailAsync(
+                1,
+                new SolicitarTrocaEmailRequestDto
+                {
+                    NovoEmail = "banido@checkpoint.gg",
+                    SenhaAtual = SenhaAtual,
+                }
+            )
+        );
 
         Assert.Empty(_emails.Enviados);
     }
@@ -390,11 +532,25 @@ public class ContaServiceTests : IDisposable
     public async Task ConfirmarTrocaEmail_CodigoErrado_NaoTroca()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = "000000" }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.ConfirmarTrocaEmailAsync(
+                1,
+                new ConfirmarTrocaEmailRequestDto
+                {
+                    NovoEmail = "novo@checkpoint.gg",
+                    Codigo = "000000",
+                }
+            )
+        );
 
         Assert.Equal("bruno@checkpoint.gg", Bruno.Email);
     }
@@ -403,25 +559,53 @@ public class ContaServiceTests : IDisposable
     public async Task ConfirmarTrocaEmail_CodigoDeOutroUsuario_NaoServe()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
         var codigoDoBruno = _codigos.Codigos.Single().Value;
 
-        await Assert.ThrowsAsync<ValidationException>(() => service.ConfirmarTrocaEmailAsync(2,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigoDoBruno }));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.ConfirmarTrocaEmailAsync(
+                2,
+                new ConfirmarTrocaEmailRequestDto
+                {
+                    NovoEmail = "novo@checkpoint.gg",
+                    Codigo = codigoDoBruno,
+                }
+            )
+        );
     }
 
     [Fact]
     public async Task ConfirmarTrocaEmail_EmailOcupadoAposSolicitacao_LancaConflict()
     {
         var service = CriarServico();
-        await service.SolicitarTrocaEmailAsync(1,
-            new SolicitarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", SenhaAtual = SenhaAtual });
+        await service.SolicitarTrocaEmailAsync(
+            1,
+            new SolicitarTrocaEmailRequestDto
+            {
+                NovoEmail = "novo@checkpoint.gg",
+                SenhaAtual = SenhaAtual,
+            }
+        );
         var codigo = _codigos.Codigos.Single().Value;
         _repository.Usuarios.Single(u => u.Id == 2).Email = "novo@checkpoint.gg";
 
-        await Assert.ThrowsAsync<ConflictException>(() => service.ConfirmarTrocaEmailAsync(1,
-            new ConfirmarTrocaEmailRequestDto { NovoEmail = "novo@checkpoint.gg", Codigo = codigo }));
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.ConfirmarTrocaEmailAsync(
+                1,
+                new ConfirmarTrocaEmailRequestDto
+                {
+                    NovoEmail = "novo@checkpoint.gg",
+                    Codigo = codigo,
+                }
+            )
+        );
 
         Assert.Equal("bruno@checkpoint.gg", Bruno.Email);
     }
@@ -446,7 +630,8 @@ public class ContaServiceTests : IDisposable
         var service = CriarServico();
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = "errada" }));
+            service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = "errada" })
+        );
 
         Assert.False(Bruno.ContaDeletada);
     }
@@ -458,8 +643,13 @@ public class ContaServiceTests : IDisposable
         await service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = SenhaAtual });
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            service.AlterarSenhaAsync(1, new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" }));
+            service.AlterarSenhaAsync(
+                1,
+                new AlterarSenhaRequestDto { SenhaAtual = SenhaAtual, NovaSenha = "senha-nova" }
+            )
+        );
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = SenhaAtual }));
+            service.ExcluirContaAsync(1, new ExcluirContaRequestDto { Senha = SenhaAtual })
+        );
     }
 }
